@@ -16,4 +16,8 @@ Rails.application.routes.draw do
       resources :readers, only: %i[index show create], param: :card_number
     end
   end
+
+  # OpenAPI document (docs/openapi.yaml) and Swagger UI.
+  get "api-docs/openapi.yaml", to: "openapi#show", format: false
+  mount Rswag::Ui::Engine => "/api-docs"
 end

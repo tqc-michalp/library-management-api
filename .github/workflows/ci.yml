@@ -88,3 +88,6 @@ jobs:
 
       - name: Run tests
         run: bin/rspec
+
+      - name: Check OpenAPI document is up to date
+        run: bin/rails rswag:specs:swaggerize && git diff --exit-code docs/openapi.yaml

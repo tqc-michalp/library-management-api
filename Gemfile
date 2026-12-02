@@ -26,6 +26,10 @@ gem "bootsnap", require: false
 # Add HTTP asset caching/compression and X-Sendfile acceleration to Puma [https://github.com/basecamp/thruster/]
 gem "thruster", require: false
 
+# Swagger UI at /api-docs for docs/openapi.yaml (generated from request specs by rswag-specs)
+gem "rswag-ui"
+gem "ostruct" # required by rswag-ui but no longer a default gem in Ruby 4.0
+
 # Use Rack CORS for handling Cross-Origin Resource Sharing (CORS), making cross-origin Ajax possible
 # gem "rack-cors"
 

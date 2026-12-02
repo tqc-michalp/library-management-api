@@ -9,6 +9,7 @@ CI.run do
   step "Security: Brakeman code analysis", "bin/brakeman --quiet --no-pager --exit-on-warn --exit-on-error"
 
   step "Tests: RSpec", "bin/rspec"
+  step "Docs: OpenAPI up to date", "RAILS_ENV=test bin/rails rswag:specs:swaggerize && git diff --exit-code docs/openapi.yaml"
 
 
   # Optional: set a green GitHub commit status to unblock PR merge.
