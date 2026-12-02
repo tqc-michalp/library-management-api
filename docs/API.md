@@ -65,7 +65,8 @@ Emails are stored lower-cased and are unique case-insensitively.
 
 **Borrowing:** `{ "book": {serial_number, title, author}, "reader": {card_number, name, email}, "borrowed_at", "due_at", "returned_at", "overdue" }`.
 `due_at` = `borrowed_at` + 30 days (same wall-clock time in the library zone); `returned_at` is `null` while active;
-`overdue` is `true` for an active borrowing past `due_at`. When nested under a book or a reader, the parent is omitted.
+`overdue` is `true` for an active borrowing after its due date: the book is due on the calendar day of `due_at`
+(library zone) and overdue from the next day. When nested under a book or a reader, the parent is omitted.
 
 ## Endpoints
 

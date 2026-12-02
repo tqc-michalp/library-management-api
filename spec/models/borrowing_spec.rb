@@ -14,13 +14,23 @@ RSpec.describe Borrowing do
   end
 
   describe "#overdue?" do
-    it "is true only for active borrowings past the due time" do
-      borrowing = build(:borrowing, borrowed_at: 31.days.ago)
+    let(:borrowing) { build(:borrowing, borrowed_at: Time.zone.local(2026, 1, 10, 11, 0)) } # due 2026-02-09 11:00
 
-      expect(borrowing).to be_overdue
-      expect(build(:borrowing, borrowed_at: 29.days.ago)).not_to be_overdue
-      borrowing.returned_at = Time.current
-      expect(borrowing).not_to be_overdue
+    it "is false through the whole due date and true from the next day (library time zone)" do
+      travel_to(Time.zone.local(2026, 2, 9, 23, 59)) { expect(borrowing).not_to be_overdue }
+      travel_to(Time.zone.local(2026, 2, 10, 0, 0)) { expect(borrowing).to be_overdue }
+    end
+
+    it "uses the library date of due_at, not the UTC one" do
+      borrowing = build(:borrowing, borrowed_at: Time.zone.local(2026, 1, 10, 0, 30)) # due 2026-02-09 00:30 CET = 02-08 UTC
+
+      travel_to(Time.zone.local(2026, 2, 9, 12, 0)) { expect(borrowing).not_to be_overdue }
+    end
+
+    it "is false once returned" do
+      borrowing.returned_at = Time.zone.local(2026, 2, 1)
+
+      travel_to(Time.zone.local(2026, 3, 1)) { expect(borrowing).not_to be_overdue }
     end
   end
 

@@ -556,7 +556,7 @@ components:
           description: null while the book is on loan
         overdue:
           type: boolean
-          description: Active and past due_at
+          description: Active and past the due date (the calendar day of due_at, Europe/Warsaw)
       required:
       - book
       - reader
@@ -600,7 +600,7 @@ components:
           description: null while the book is on loan
         overdue:
           type: boolean
-          description: Active and past due_at
+          description: Active and past the due date (the calendar day of due_at, Europe/Warsaw)
       required:
       - reader
       - borrowed_at
@@ -642,7 +642,7 @@ components:
           description: null while the book is on loan
         overdue:
           type: boolean
-          description: Active and past due_at
+          description: Active and past the due date (the calendar day of due_at, Europe/Warsaw)
       required:
       - book
       - borrowed_at
