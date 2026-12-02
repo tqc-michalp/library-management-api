@@ -2,8 +2,19 @@
 #   { "error": { "code": "snake_case", "message": "...", "details": {} } }
 # Anything else propagates to JsonExceptionsApp (500 internal_error, reported via Rails.error).
 class ApplicationController < ActionController::API
-  rescue_from ActiveRecord::RecordNotUnique do
-    render_error :conflict, "conflict", "Request conflicts with the current state of the resource"
+  # Unique indexes backing a uniqueness validation. Violating one means a concurrent request won the race after
+  # validation passed, so it is reported exactly like the validation would have: 422 with the field.
+  UNIQUE_INDEX_FIELDS = {
+    "index_books_on_serial_number" => :serial_number,
+    "index_readers_on_card_number" => :card_number,
+    "index_readers_on_email" => :email
+  }.freeze
+
+  rescue_from ActiveRecord::RecordNotUnique do |error|
+    field = UNIQUE_INDEX_FIELDS[unique_constraint_name(error)]
+    raise error unless field # any other duplicate is a bug: 500, reported via Rails.error
+
+    render_error :unprocessable_content, "validation_failed", "Validation failed", { field => [ "has already been taken" ] }
   end
 
   rescue_from ActionController::ParameterMissing do |error|
@@ -27,6 +38,10 @@ class ApplicationController < ActionController::API
   end
 
   private
+
+  def unique_constraint_name(error)
+    error.cause.result&.error_field(PG::PG_DIAG_CONSTRAINT_NAME) if error.cause.respond_to?(:result)
+  end
 
   def render_error(status, code, message, details = {})
     render json: { error: { code:, message:, details: } }, status:

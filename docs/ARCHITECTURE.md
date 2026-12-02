@@ -59,7 +59,8 @@ paths that skip validations). Model specs exercise both layers, the latter with 
 on the book row, so concurrent requests for the same book are serialized (a spec races four threads; exactly one
 borrows). Should anything bypass the lock, the partial unique index rejects a second active borrowing; the resulting
 `RecordNotUnique` is mapped to `409 book_already_borrowed`. Concurrent creates with the same serial number, card
-number or email are caught by unique indexes and answered with `409 conflict`.
+number or email pass validation but are caught by unique indexes; `ApplicationController` maps the index to its field
+and answers `422 validation_failed` (`"has already been taken"`), exactly like the validation, so clients see one code.
 
 ## Reminders
 

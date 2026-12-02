@@ -57,13 +57,6 @@ RSpec.describe "Readers", type: :request do
         run_test! { expect(error["code"]).to eq("bad_request") }
       end
 
-      response "409", "concurrent duplicate (uniqueness race)" do
-        schema OpenapiSchemas.ref("Error")
-        before { allow(Reader).to receive(:create!).and_raise(ActiveRecord::RecordNotUnique) }
-
-        run_test! { expect(error["code"]).to eq("conflict") }
-      end
-
       response "422", "validation failed" do
         schema OpenapiSchemas.ref("Error")
         before { create(:reader, email: "anna@example.com") }
@@ -108,6 +101,19 @@ RSpec.describe "Readers", type: :request do
 
         run_test! { expect(error).to include("code" => "not_found", "message" => "Reader not found") }
       end
+    end
+  end
+
+  describe "request handling" do
+    it "reports a lost uniqueness race on email like the validation would (422, not 409)" do
+      create(:reader, email: "anna@example.com")
+      # Simulates a concurrent insert committed after this request's uniqueness validation passed.
+      allow_any_instance_of(ActiveRecord::Validations::UniquenessValidator).to receive(:validate_each)
+
+      post "/api/v1/readers", params: { card_number: "000123", name: "Anna", email: "ANNA@example.com" }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(error).to include("code" => "validation_failed", "details" => { "email" => [ "has already been taken" ] })
     end
   end
 end

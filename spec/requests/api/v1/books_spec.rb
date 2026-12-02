@@ -77,13 +77,6 @@ RSpec.describe "Books", type: :request do
         run_test! { expect(error).to include("code" => "bad_request", "details" => { "param" => "book" }) }
       end
 
-      response "409", "concurrent duplicate (uniqueness race)" do
-        schema OpenapiSchemas.ref("Error")
-        before { allow(Book).to receive(:create!).and_raise(ActiveRecord::RecordNotUnique) }
-
-        run_test! { expect(error["code"]).to eq("conflict") }
-      end
-
       response "422", "validation failed" do
         schema OpenapiSchemas.ref("Error")
         let(:book) { { serial_number: "4217", title: "", author: "Lem" } }
@@ -207,6 +200,18 @@ RSpec.describe "Books", type: :request do
 
       expect(response).to have_http_status(:bad_request)
       expect(error).to include("code" => "bad_request", "message" => "Malformed request body")
+    end
+
+    it "reports a lost uniqueness race like the validation would (422, not 409)" do
+      create(:book, serial_number: "004217")
+      # Simulates a concurrent insert committed after this request's uniqueness validation passed.
+      allow_any_instance_of(ActiveRecord::Validations::UniquenessValidator).to receive(:validate_each)
+
+      post "/api/v1/books", params: { serial_number: "004217", title: "Solaris", author: "Lem" }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(error).to eq("code" => "validation_failed", "message" => "Validation failed",
+                          "details" => { "serial_number" => [ "has already been taken" ] })
     end
 
     it "accepts a body wrapped in the resource name" do
