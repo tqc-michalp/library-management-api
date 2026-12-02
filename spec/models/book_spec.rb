@@ -70,6 +70,15 @@ RSpec.describe Book do
       expect(described_class.search("LEM")).to contain_exactly(solaris, percent)
       expect(described_class.search("%")).to contain_exactly(percent)
     end
+
+    it "can be answered from the trigram indexes on title and author" do
+      # A tiny test table is cheaper to scan, so make the planner show whether the indexes apply at all.
+      described_class.connection.execute("SET LOCAL enable_seqscan = off")
+
+      plan = described_class.search("lem").explain.inspect
+
+      expect(plan).to include("index_books_on_title_trigram", "index_books_on_author_trigram")
+    end
   end
 
   describe "#destroy_unless_borrowed!" do

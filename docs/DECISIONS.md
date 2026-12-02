@@ -158,3 +158,13 @@ bytes). The migration refuses to run while existing rows violate the rules and l
 truncated name cannot be repaired automatically. **Why:** writes that skip validations (console, bulk imports, future code)
 must not store data the API would reject. **Alternatives:** `varchar(255)` (length only, and changing a limit means
 rewriting the column type); a domain type (more machinery for four columns).
+
+### 25. Trigram indexes for book search
+`q` matches `title ILIKE '%q%' OR author ILIKE '%q%'`; `pg_trgm` GIN indexes (`gin_trgm_ops`) on both columns let
+PostgreSQL answer it with a BitmapOr of two index scans instead of reading the whole table. Measured on 100 000 books
+(audit report, section 9): `GET /api/v1/books?q=lem` 50 → 4 ms, a term with no match 92 → 0.8 ms; terms of one or two
+characters contain no trigram, so they still scan the table (~34 ms, unchanged), and on small tables the planner rightly
+prefers a sequential scan. **Cost:** inserts are slower (10 000 books: ~60 → ~165 ms) and the indexes take about as much
+space as the table (9.2 MB for 9.6 MB). The migration builds them concurrently and `pg_trgm` is a trusted extension, so no
+superuser is needed. **Alternatives:** full-text search (`tsvector`; matches words, not substrings — a different
+contract); a search service (unneeded at this size).

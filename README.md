@@ -66,6 +66,7 @@ Details and alternatives: [`docs/DECISIONS.md`](docs/DECISIONS.md); structure: [
   CHECKs for formats, text lengths and dates, unique indexes (case-insensitive email via `citext`) and a **partial unique index**
   allowing at most one active borrowing per book.
 - **Status is derived** from the active borrowing, so availability and history can never disagree.
+- **Search** (`q`) uses `pg_trgm` GIN indexes on title and author: substring search stays fast on large catalogues.
 - **Concurrency:** borrow/return/delete lock the book row; a lost race on the index still maps to a clean 409.
   A threaded spec proves only one of four simultaneous borrows wins.
 - **Thin layers:** controllers for HTTP, two command objects (`BorrowBook`, `ReturnBook`) for multi-record use cases,
@@ -92,7 +93,8 @@ Details and alternatives: [`docs/DECISIONS.md`](docs/DECISIONS.md); structure: [
   process crash between claim and enqueue loses that reminder, and Action Mailer's delivery job does not retry a
   failed delivery (a real SMTP setup would add `retry_on` for transient errors). No overdue notices.
 - Emails are never actually sent; production SMTP and deployment are not configured.
-- Offset pagination counts rows per request; search uses `ILIKE` without a trigram index. Single library time zone.
+- Offset pagination counts rows per request. Search terms shorter than three characters cannot use the trigram indexes
+  and scan the table (ADR 25). Single library time zone.
 
 ## Ideas for improvement
 
@@ -100,7 +102,7 @@ Details and alternatives: [`docs/DECISIONS.md`](docs/DECISIONS.md); structure: [
 - Soft delete or archiving for books to keep historical loans; reader management (update, deactivate).
 - Business rules: loan renewals, per-reader limits, blocking readers with overdue books, overdue notices.
 - Transactional outbox for at-least-once reminder delivery; real email provider with delivery tracking.
-- Keyset pagination and `pg_trgm` search for large catalogues; idempotency keys for POST requests.
+- Keyset pagination for large catalogues; idempotency keys for POST requests.
 
 ## Local development (without Docker)
 
