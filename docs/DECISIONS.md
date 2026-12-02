@@ -68,6 +68,7 @@ for development and production. **Alternative:** the async adapter (no recurring
 Kamal (`config/deploy.yml` with placeholder servers) was removed: deployment is out of scope and a fake deploy
 target would mislead. Solid Cache/Cable and Thruster stay as Rails defaults; the generated production Dockerfile is
 kept, only parametrized with `RAILS_ENV` / `BUNDLE_WITHOUT` build args for compose (ADR 11).
+*Solid Cache/Cable part superseded by ADR 23.*
 
 ### 14. RSpec + FactoryBot
 **Why:** expressive request specs for the contract; factories keep test data explicit. Tests run in random order
@@ -138,3 +139,12 @@ Mailer's generic "Delivered mail" is not mistaken for a sent email, and mailer p
 line identifies the borrowing and card number, never the address; the payload (personal data) is only logged at debug
 level, which production does not use. Production SMTP configuration is out of scope.
 **Why:** the brief asks only for observable payloads; no external service or secret needed.
+
+### 23. No Action Cable, Solid Cable or Solid Cache
+Supersedes the Solid Cache/Cable part of ADR 13. Action Cable is not loaded, `solid_cable` and `solid_cache` are not in the
+bundle, and production has two databases (primary + `queue`) instead of four. `Rails.cache` is a `:null_store` in every
+environment. **Why:** the API has no channels and nothing reads or writes `Rails.cache`; the defaults only added gems,
+two production databases to provision and back up, and configuration to keep in step. **Trade-off:** adding real-time
+features or caching later means adding them back (one gem, one database or a store setting) — with a measured need.
+**Alternatives:** keep the generated defaults (unused surface); replace `gem "rails"` with individual framework gems to
+drop `actioncable` from the lockfile too (non-standard Gemfile for a gem that is installed but never loaded).

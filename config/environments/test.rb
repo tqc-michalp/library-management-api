@@ -21,7 +21,6 @@ Rails.application.configure do
   # Show full error reports.
   # Error responses as in production, so request specs exercise the JSON error contract.
   config.consider_all_requests_local = false
-  config.cache_store = :null_store
 
   # Render exception templates for rescuable exceptions and raise for other exceptions.
   config.action_dispatch.show_exceptions = :rescuable

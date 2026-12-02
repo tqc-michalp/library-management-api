@@ -11,7 +11,7 @@ require "action_mailer/railtie"
 # require "action_mailbox/engine"
 # require "action_text/engine"
 require "action_view/railtie"
-require "action_cable/engine"
+# require "action_cable/engine"
 # require "rails/test_unit/railtie"
 
 # Require the gems listed in Gemfile, including any gems
@@ -36,6 +36,9 @@ module LibraryManagementApi
     # Library operates in Poland: due dates and reminder days are computed in this zone.
     # Timestamps are still stored in UTC.
     config.time_zone = "Europe/Warsaw"
+
+    # Nothing uses Rails.cache: no cache store, and no cache database to provision (ADR 23).
+    config.cache_store = :null_store
 
     # Errors raised outside controllers (routing, request parsing, unexpected exceptions) are rendered
     # in the same JSON envelope as domain errors. A malformed Content-Type header is a client error.
