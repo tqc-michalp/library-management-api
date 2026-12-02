@@ -1,19 +1,20 @@
 # Local demo / review environment: `docker compose up` (see README).
 # Runs in RAILS_ENV=development on purpose: verbose logs incl. full email payloads,
-# mailer previews at /rails/mailers, no secrets required. Not a deployment recipe.
+# mailer previews at /rails/mailers, no secrets required. Not a deployment recipe:
+# the API is published on 127.0.0.1 only and error responses follow the API contract.
 x-app: &app
   build:
     context: .
     args:
       RAILS_ENV: development
       BUNDLE_WITHOUT: ""
-  image: library-management-api:dev
   environment:
     PGHOST: db
     PGUSER: postgres
     PGPASSWORD: postgres
     RAILS_LOG_TO_STDOUT: "1"
     BINDING: 0.0.0.0 # rails server binds to localhost in development otherwise
+    RAILS_DETAILED_ERRORS: "false" # JSON error envelope instead of debug pages (docs/API.md)
 
 services:
   db:
@@ -33,15 +34,17 @@ services:
     <<: *app
     command: ["./bin/rails", "server"]
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     depends_on:
       db:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:3000/up"]
-      interval: 3s
+      interval: 30s
       timeout: 5s
-      retries: 40
+      retries: 3
+      start_period: 120s
+      start_interval: 2s
 
   # Solid Queue supervisor: background jobs and recurring tasks (config/recurring.yml).
   jobs:

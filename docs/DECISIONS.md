@@ -55,9 +55,10 @@ enqueue loses one reminder, preferred over duplicate emails. **Alternatives:** p
 
 ### 11. `docker compose up` runs the development environment
 **Why:** reviewer convenience — full logs including email payloads, mailer previews at `/rails/mailers`, no
-secrets or master key needed. The same `Dockerfile` builds a production image by default (build args select the
-environment). **Alternative:** production mode in compose would need a secret key base and extra config to expose
-previews and mail payloads, for no benefit in a demo.
+secrets or master key needed. To keep the demo honest and safe, the API is published on `127.0.0.1` only and
+`RAILS_DETAILED_ERRORS=false` turns off debug pages, so errors follow the API contract. The same `Dockerfile` builds a
+production image by default (build args select the environment). **Alternative:** production mode in compose would
+need a secret key base and extra config to expose previews and mail payloads, for no benefit in a demo.
 
 ### 12. Solid Queue in development, with its own database
 **Why:** the compose `jobs` worker and recurring tasks behave as in production. **Alternative:** the async adapter
