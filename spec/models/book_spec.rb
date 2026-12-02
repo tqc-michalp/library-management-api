@@ -1,0 +1,87 @@
+require "rails_helper"
+
+RSpec.describe Book do
+  describe "validations" do
+    it "accepts a six-digit serial number with leading zeros" do
+      expect(build(:book, serial_number: "000042")).to be_valid
+    end
+
+    it "rejects serial numbers that are not exactly six digits" do
+      %w[12345 1234567 12a456].push(" 123456").each do |serial_number|
+        book = build(:book, serial_number:)
+        expect(book).not_to be_valid, serial_number
+        expect(book.errors[:serial_number]).to include("must be exactly six digits")
+      end
+    end
+
+    it "requires a unique serial number" do
+      create(:book, serial_number: "123456")
+
+      expect(errors_on(build(:book, serial_number: "123456"), :serial_number)).to include("has already been taken")
+    end
+
+    it "requires title and author" do
+      book = build(:book, title: " ", author: nil)
+
+      expect(book).not_to be_valid
+      expect(book.errors.attribute_names).to contain_exactly(:title, :author)
+    end
+
+    it "squishes title and author" do
+      expect(build(:book, title: "  The   Cyberiad ", author: " Lem ")).to have_attributes(title: "The Cyberiad", author: "Lem")
+    end
+  end
+
+  describe "database constraints" do
+    it "rejects a malformed serial number" do
+      expect { build(:book, serial_number: "12345").save(validate: false) }.to raise_error(ActiveRecord::StatementInvalid, /serial_number_six_digits/)
+    end
+
+    it "rejects a duplicate serial number" do
+      create(:book, serial_number: "123456")
+
+      expect { build(:book, serial_number: "123456").save(validate: false) }.to raise_error(ActiveRecord::RecordNotUnique)
+    end
+  end
+
+  describe "status scopes" do
+    it "splits books into available and borrowed by active borrowings" do
+      available = create(:book)
+      borrowed = create(:book)
+      returned = create(:book)
+      create(:borrowing, book: borrowed)
+      create(:borrowing, :returned, book: returned)
+
+      expect(described_class.available).to contain_exactly(available, returned)
+      expect(described_class.borrowed).to contain_exactly(borrowed)
+    end
+  end
+
+  describe ".search" do
+    it "matches title or author case-insensitively and treats wildcards literally" do
+      solaris = create(:book, title: "Solaris", author: "Stanisław Lem")
+      create(:book, title: "Quo Vadis", author: "Henryk Sienkiewicz")
+      percent = create(:book, title: "100% Lem", author: "Someone")
+
+      expect(described_class.search("sol")).to contain_exactly(solaris)
+      expect(described_class.search("LEM")).to contain_exactly(solaris, percent)
+      expect(described_class.search("%")).to contain_exactly(percent)
+    end
+  end
+
+  describe "#destroy_unless_borrowed!" do
+    it "deletes the book together with its borrowing history" do
+      book = create(:book)
+      create(:borrowing, :returned, book:)
+
+      expect { book.destroy_unless_borrowed! }.to change(described_class, :count).by(-1).and change(Borrowing, :count).by(-1)
+    end
+
+    it "refuses while the book is borrowed" do
+      book = create(:borrowing).book
+
+      expect { book.destroy_unless_borrowed! }.to raise_error(BookCurrentlyBorrowedError)
+      expect(book.reload).to be_persisted
+    end
+  end
+end
