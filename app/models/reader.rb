@@ -9,7 +9,7 @@ class Reader < ApplicationRecord
 
   validates :card_number, presence: true, uniqueness: true,
     format: { with: CARD_NUMBER_FORMAT, message: "must be exactly six digits", allow_blank: true }
-  validates :name, presence: true, length: { maximum: 255 }
-  validates :email, presence: true, uniqueness: true, length: { maximum: 255 },
+  validates :name, presence: true, length: { maximum: MAX_TEXT_LENGTH }
+  validates :email, presence: true, uniqueness: true, length: { maximum: MAX_TEXT_LENGTH },
     format: { with: URI::MailTo::EMAIL_REGEXP, allow_blank: true }
 end

@@ -33,6 +33,9 @@ RSpec.describe Book do
   end
 
   describe "database constraints" do
+    it_behaves_like "a checked text column", :title
+    it_behaves_like "a checked text column", :author
+
     it "rejects a malformed serial number" do
       expect { build(:book, serial_number: "12345").save(validate: false) }.to raise_error(ActiveRecord::StatementInvalid, /serial_number_six_digits/)
     end

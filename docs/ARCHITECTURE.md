@@ -31,8 +31,8 @@ HTTP ─▶ controllers/api/v1 ─▶ operations (multi-record use cases) ─▶
 
 | Table | Columns | Constraints |
 |---|---|---|
-| `books` | `serial_number`, `title`, `author`, timestamps | `serial_number` unique, CHECK `~ '^\d{6}$'`; title/author NOT NULL |
-| `readers` | `card_number`, `name`, `email` (citext), timestamps | `card_number` unique, CHECK `~ '^\d{6}$'`; `email` unique (case-insensitive) |
+| `books` | `serial_number`, `title`, `author`, timestamps | `serial_number` unique, CHECK `~ '^\d{6}$'`; title/author NOT NULL, CHECK not blank and ≤ 255 characters |
+| `readers` | `card_number`, `name`, `email` (citext), timestamps | `card_number` unique, CHECK `~ '^\d{6}$'`; `email` unique (case-insensitive); name/email CHECK not blank and ≤ 255 characters |
 | `borrowings` | `book_id`, `reader_id`, `borrowed_at`, `due_at`, `returned_at`, `due_soon_reminder_sent_at`, `due_today_reminder_sent_at`, timestamps | FKs; partial UNIQUE (`book_id`) WHERE `returned_at IS NULL`; partial index (`due_at`) WHERE `returned_at IS NULL`; CHECK `due_at > borrowed_at`; CHECK `returned_at >= borrowed_at` |
 
 A book's status is derived, not stored: it is *borrowed* iff it has a borrowing with `returned_at IS NULL`
@@ -48,6 +48,7 @@ paths that skip validations). Model specs exercise both layers, the latter with 
 |---|---|---|
 | Serial / card number is exactly six digits | format validation | CHECK constraint |
 | Serial / card number / email unique | uniqueness validation | unique index (citext for email) |
+| Title, author, name, email present and ≤ `ApplicationRecord::MAX_TEXT_LENGTH` (255) characters | presence + length validations | CHECK `btrim(…) <> ''` and `char_length(…) <= 255` |
 | At most one active borrowing per book | `BorrowBook` checks under lock (409, not a model validation — see ADR 16) | partial unique index |
 | Due after borrow; return not before borrow | validations | CHECK constraints |
 | `due_at` = `borrowed_at` + 30 days | set by `BorrowBook` | NOT NULL + CHECK `due_at > borrowed_at` |

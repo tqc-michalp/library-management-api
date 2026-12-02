@@ -8,7 +8,7 @@ class Book < ApplicationRecord
 
   validates :serial_number, presence: true, uniqueness: true,
     format: { with: SERIAL_NUMBER_FORMAT, message: "must be exactly six digits", allow_blank: true }
-  validates :title, :author, presence: true, length: { maximum: 255 }
+  validates :title, :author, presence: true, length: { maximum: MAX_TEXT_LENGTH }
 
   scope :borrowed, -> { where(id: Borrowing.active.select(:book_id)) }
   scope :available, -> { where.not(id: Borrowing.active.select(:book_id)) }

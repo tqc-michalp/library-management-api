@@ -63,7 +63,7 @@ Details and alternatives: [`docs/DECISIONS.md`](docs/DECISIONS.md); structure: [
 
 - **Natural keys:** six-digit `serial_number` / `card_number` stored as strings (leading zeros), used in URLs.
 - **Invariants enforced twice:** model validations for friendly errors, PostgreSQL constraints for truth —
-  CHECKs for formats and dates, unique indexes (case-insensitive email via `citext`) and a **partial unique index**
+  CHECKs for formats, text lengths and dates, unique indexes (case-insensitive email via `citext`) and a **partial unique index**
   allowing at most one active borrowing per book.
 - **Status is derived** from the active borrowing, so availability and history can never disagree.
 - **Concurrency:** borrow/return/delete lock the book row; a lost race on the index still maps to a clean 409.
