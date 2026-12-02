@@ -1,0 +1,69 @@
+# Decisions
+
+Short ADRs: what was decided, why, and what was rejected. Newest last. Change a decision by adding a new entry.
+
+### 1. API-only Rails modular monolith, versioned under `/api/v1`
+**Why:** small domain, one team; a monolith is the simplest thing that works. Versioning costs one namespace and
+leaves room for breaking changes. **Alternatives:** separate services (no benefit at this size), GraphQL (overkill).
+
+### 2. Natural keys as six-digit strings, enforced twice
+`serial_number` / `card_number` are strings matching `^\d{6}$`, unique, validated in models and enforced by
+CHECK constraints and unique indexes; routes use them directly. **Why:** they are the identifiers staff actually use;
+strings keep leading zeros; DB constraints keep data valid under races and bulk writes.
+**Alternatives:** integers (lose `000123`), exposing surrogate ids (staff would need a lookup step).
+
+### 3. Borrowings table as the single source of status and history
+Status is derived from an active borrowing (`returned_at IS NULL`); a partial unique index allows at most one per book.
+**Why:** no duplicated state to drift; history comes for free. **Alternatives:** `borrowed` flag on books
+(two sources of truth), separate history table (duplication).
+
+### 4. Pessimistic row lock for borrow/return/delete
+**Why:** correctness is simple to reason about and contention per book is negligible; the partial unique index is a
+backstop. **Alternatives:** optimistic locking (needs client retries), advisory locks (less explicit).
+
+### 5. Command objects in `app/operations` for multi-record use cases
+`BorrowBook`, `ReturnBook`: one public `call`, own transaction and locking; invariants stay in models.
+**Why:** keeps controllers thin and use cases testable without HTTP. Plain CRUD stays in controllers — no service
+layer for its own sake. **Alternatives:** fat models (callbacks spread across aggregates), interactor gems (unneeded).
+
+### 6. Typed domain errors and one error envelope
+`ApplicationError` subclasses declare HTTP `status` and a stable `code`; one place maps exceptions to
+`{ error: { code, message, details } }`. **Why:** consistent, machine-readable errors; controllers stay free of
+error branching. Unexpected exceptions are not rescued, so they surface as 500s and in error tracking.
+
+### 7. Plain Ruby serializers
+**Why:** a handful of small representations; explicit hashes are easy to read and to keep N+1-free.
+**Alternatives:** jbuilder / Alba / jsonapi-serializer (extra dependency and DSL for little gain).
+
+### 8. Deleting a book deletes its history
+**Why:** the brief asks for deletion; a borrowed book cannot be deleted (409), so no active loan is lost.
+**Trade-off:** past loans of that book disappear. **Alternative:** soft delete (`discarded_at`) keeps history but
+adds filtering everywhere — listed as an improvement.
+
+### 9. Library time zone `Europe/Warsaw`
+Timestamps are stored in UTC; due dates and reminder days are computed in the library zone.
+**Why:** "due today" must mean the library's today, not UTC's.
+
+### 10. Reminders: daily recurring job with atomic per-reminder claims
+**Why:** Solid Queue is already in the stack (no Redis/cron); claiming via `UPDATE … WHERE sent_at IS NULL`
+makes the job idempotent across reruns and workers. **Trade-off:** at-most-once — a crash between claim and
+enqueue loses one reminder, preferred over duplicate emails. **Alternatives:** per-borrowing scheduled jobs
+(fragile when due dates or returns change), transactional outbox (more machinery than needed).
+
+### 11. `docker compose up` runs the development environment
+**Why:** reviewer convenience — full logs including email payloads, mailer previews at `/rails/mailers`, no
+secrets or master key needed. The same `Dockerfile` builds a production image by default (build args select the
+environment). **Alternative:** production mode in compose would need a secret key base and extra config to expose
+previews and mail payloads, for no benefit in a demo.
+
+### 12. Solid Queue in development, with its own database
+**Why:** the compose `jobs` worker and recurring tasks behave as in production. **Alternative:** the async adapter
+(no recurring tasks, jobs die with the web process).
+
+### 13. Generated Rails 8 defaults: remove Kamal, keep the rest
+Kamal (`config/deploy.yml` with placeholder servers) was removed: deployment is out of scope and a fake deploy
+target would mislead. Solid Cache/Cable, Thruster and the production Dockerfile stay as untouched Rails defaults.
+
+### 14. RSpec + FactoryBot
+**Why:** expressive request specs for the contract; factories keep test data explicit. Tests run in random order
+with transactional isolation and frozen time where dates matter.
