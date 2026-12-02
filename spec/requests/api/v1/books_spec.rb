@@ -280,6 +280,7 @@ RSpec.describe "Books", type: :request do
       queries_for_five = count_queries { get "/api/v1/books/#{book.serial_number}" }
 
       expect(queries_for_five).to eq(queries_for_one)
+      expect(queries_for_five).to be <= 3 # book, its borrowings (the active one included), their readers
     end
   end
 end
