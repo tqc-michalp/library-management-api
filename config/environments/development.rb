@@ -9,8 +9,11 @@ Rails.application.configure do
   # Do not eager load code on boot.
   config.eager_load = false
 
-  # Show full error reports.
-  config.consider_all_requests_local = true
+  # Show full error reports; RAILS_DETAILED_ERRORS=false renders the production JSON error envelope (compose demo).
+  config.consider_all_requests_local = ENV.fetch("RAILS_DETAILED_ERRORS", "true") == "true"
+
+  # Keep health checks (compose polls /up) out of the logs.
+  config.silence_healthcheck_path = "/up"
 
   # Enable server timing.
   config.server_timing = true
