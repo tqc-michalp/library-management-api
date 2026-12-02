@@ -117,3 +117,15 @@ silently drop objects/arrays (misleading "can't be blank"); PostgreSQL rejects N
 A unique-index violation on create means a concurrent request won the race after validation passed; it is mapped
 (index → field) to the same `422 validation_failed` as the validation, so clients handle "already taken" once.
 **Alternative:** `409 conflict` for the race — one condition with two codes depending on timing.
+
+### 21. Reminder windows: catch-up for "due soon", none for "due today"
+`due_soon` goes to active loans due 1–3 days ahead that have not had it yet; `due_today` only on the due date.
+**Why:** a single missed daily run (deploy, outage) must not silently drop the "due soon" reminder, while a "due today"
+email sent a day late would be wrong — the loan is overdue by then (overdue notices are out of scope). A loan always
+starts 30 days out, so the window never fires early. **Alternative:** exact "today + 3" matching (simpler, loses
+reminders whenever a run is missed).
+
+### 22. No real email delivery; payloads in logs and previews
+Development (and therefore the compose demo) delivers with Action Mailer's `:file` method into `tmp/mails`; the full
+message is logged at debug level by the `jobs` service, and mailer previews show both templates. Production SMTP
+configuration is out of scope. **Why:** the brief asks only for observable payloads; no external service or secret needed.
