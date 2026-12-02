@@ -5,6 +5,8 @@ class Borrowing < ApplicationRecord
   belongs_to :reader
 
   scope :active, -> { where(returned_at: nil) }
+  # Due on the given library-calendar days (Range of Dates in the app time zone); uses the due_at index.
+  scope :due_on, ->(days) { where(due_at: days.begin.in_time_zone...days.end.next_day.in_time_zone) }
 
   validates :borrowed_at, :due_at, presence: true
   validate :due_after_borrowed, :returned_not_before_borrowed

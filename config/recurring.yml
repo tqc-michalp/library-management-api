@@ -1,5 +1,8 @@
-# Solid Queue recurring tasks, run by the `bin/jobs` supervisor (the compose `jobs` service).
+# Solid Queue recurring tasks (run by the `bin/jobs` supervisor). Cron schedules use the library time zone.
 default: &default
+  send_due_date_reminders:
+    class: SendDueDateRemindersJob
+    schedule: "0 8 * * * Europe/Warsaw" # every day at 08:00 library time
   clear_solid_queue_finished_jobs:
     command: "SolidQueue::Job.clear_finished_in_batches(sleep_between_batches: 0.3)"
     schedule: every hour at minute 12

@@ -1,0 +1,36 @@
+# Runs daily (config/recurring.yml) and emails readers about loans due soon and due today.
+# Each reminder is claimed atomically before its email is enqueued, so reruns and concurrent
+# workers never send it twice (at-most-once delivery; docs/DECISIONS.md ADR 10 and 19).
+class SendDueDateRemindersJob < ApplicationJob
+  queue_as :default
+
+  # Reminder kind => days from today on which a loan's due date must fall.
+  # due_soon spans the whole window so a missed daily run still reminds the reader (catch-up);
+  # due_today has no catch-up: after the due date the loan is overdue instead.
+  WINDOWS = { due_soon: 1..3, due_today: 0..0 }.freeze
+
+  def perform
+    today = Date.current
+    sent = WINDOWS.to_h do |kind, days|
+      [ kind, remind(kind, (today + days.begin)..(today + days.end)) ]
+    end
+    logger.info "Due-date reminders for #{today}: #{sent.map { |kind, count| "#{count} #{kind}" }.join(', ')}"
+  end
+
+  private
+
+  def remind(kind, due_days)
+    column = :"#{kind}_reminder_sent_at"
+    Borrowing.active.where(column => nil).due_on(due_days).find_each.count do |borrowing|
+      claimed = claim(borrowing, column)
+      BorrowingReminderMailer.with(borrowing:).public_send(kind).deliver_later if claimed
+      claimed
+    end
+  end
+
+  # Conditional UPDATE: only one caller can flip the column from NULL.
+  def claim(borrowing, column)
+    now = Time.current
+    Borrowing.active.where(id: borrowing.id, column => nil).update_all(column => now, updated_at: now) == 1
+  end
+end
