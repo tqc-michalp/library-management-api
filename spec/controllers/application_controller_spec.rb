@@ -58,11 +58,16 @@ RSpec.describe ApplicationController, type: :controller do
     expect(error_body["code"]).to eq("bad_request")
   end
 
-  it "maps RecordNotUnique to 409 conflict" do
-    get :not_unique
+  it "lets a RecordNotUnique from an unmapped index through as an unexpected error" do
+    expect { get :not_unique }.to raise_error(ActiveRecord::RecordNotUnique)
+  end
 
-    expect(response).to have_http_status(:conflict)
-    expect(error_body["code"]).to eq("conflict")
+  it "maps every unique index of books and readers to the field its uniqueness validation reports" do
+    unique_indexes = %w[books readers].flat_map do |table|
+      ActiveRecord::Base.connection.indexes(table).select(&:unique).map { [ it.name, it.columns.map(&:to_sym) ] }
+    end
+
+    expect(unique_indexes.to_h { |name, columns| [ name, columns.sole ] }).to eq(described_class::UNIQUE_INDEX_FIELDS)
   end
 
   it "maps RecordInvalid to 422 validation_failed with per-field details" do

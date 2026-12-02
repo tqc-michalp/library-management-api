@@ -91,12 +91,6 @@ paths:
             application/json:
               schema:
                 "$ref": "#/components/schemas/Error"
-        '409':
-          description: concurrent duplicate (uniqueness race)
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/Error"
         '422':
           description: validation failed
           content:
@@ -312,12 +306,6 @@ paths:
                 - data
         '400':
           description: missing body
-          content:
-            application/json:
-              schema:
-                "$ref": "#/components/schemas/Error"
-        '409':
-          description: concurrent duplicate (uniqueness race)
           content:
             application/json:
               schema:

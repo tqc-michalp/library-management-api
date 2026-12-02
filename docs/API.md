@@ -31,8 +31,7 @@ Every error uses one envelope; `details` is always present (possibly `{}`):
 | 409 | `book_already_borrowed` | Borrowing a book that is currently borrowed (`details.serial_number`) |
 | 409 | `book_not_borrowed` | Returning a book that is not borrowed (`details.serial_number`) |
 | 409 | `book_currently_borrowed` | Deleting a book that is currently borrowed (`details.serial_number`) |
-| 409 | `conflict` | A concurrent request created the same serial number / card number / email first |
-| 422 | `validation_failed` | Invalid attributes; `details` maps field → messages |
+| 422 | `validation_failed` | Invalid attributes; `details` maps field → messages. A duplicate serial number, card number or email is reported this way even when a concurrent request created it first |
 | 500 | `internal_error` | Unexpected server error; no internals are exposed |
 
 Any other HTTP error raised by the framework uses the same envelope with a status-derived code
@@ -73,13 +72,13 @@ Emails are stored lower-cased and are unique case-insensitively.
 | Method & path | Body / query | Success | Errors |
 |---|---|---|---|
 | `GET /up` | — | `200` (health check) | `500` |
-| `POST /api/v1/books` | `serial_number`, `title`, `author` | `201` Book | 400, 409 `conflict`, 422 |
+| `POST /api/v1/books` | `serial_number`, `title`, `author` | `201` Book | 400, 422 |
 | `GET /api/v1/books` | `status` (`available`\|`borrowed`), `q` (substring of title or author, case-insensitive), `page`, `per_page` | `200` list of Book, ordered by `serial_number` | 400 |
 | `GET /api/v1/books/:serial_number` | — | `200` Book + `borrowings` (full history incl. the active one, newest first) | 404 |
 | `DELETE /api/v1/books/:serial_number` | — | `204` (book and its history are deleted) | 404, 409 `book_currently_borrowed` |
 | `POST /api/v1/books/:serial_number/borrow` | `card_number` | `201` Borrowing | 400, 404 (book or reader), 409 `book_already_borrowed` |
 | `POST /api/v1/books/:serial_number/return` | — | `200` Borrowing | 404, 409 `book_not_borrowed` |
-| `POST /api/v1/readers` | `card_number`, `name`, `email` | `201` Reader | 400, 409 `conflict`, 422 |
+| `POST /api/v1/readers` | `card_number`, `name`, `email` | `201` Reader | 400, 422 |
 | `GET /api/v1/readers` | `page`, `per_page` | `200` list of Reader, ordered by `card_number` | 400 |
 | `GET /api/v1/readers/:card_number` | — | `200` Reader + `active_borrowings` (soonest due first) | 404 |
 | `GET /api-docs` | — | Swagger UI (`/api-docs/openapi.yaml` is the document) | — |
