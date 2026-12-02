@@ -1,0 +1,50 @@
+require "rails_helper"
+require Rails.root.join("spec/mailers/previews/borrowing_reminder_mailer_preview")
+
+RSpec.describe BorrowingReminderMailer do
+  let(:reader) { create(:reader, name: "Anna Nowak", email: "anna@example.com", card_number: "100001") }
+  let(:book) { create(:book, serial_number: "000042", title: "Solaris", author: "Stanisław Lem") }
+  let(:borrowing) { create(:borrowing, book:, reader:, borrowed_at: Time.zone.local(2026, 11, 5, 11, 0)) }
+
+  before { travel_to Time.zone.local(2026, 12, 2, 8, 0) }
+
+  def bodies(mail) = [ mail.text_part.decoded, mail.html_part.decoded ]
+
+  describe "#due_soon" do
+    subject(:mail) { described_class.with(borrowing:).due_soon }
+
+    it "tells the reader when the book is due, in text and HTML" do
+      expect(mail.to).to eq([ "anna@example.com" ])
+      expect(mail[:to].to_s).to eq("Anna Nowak <anna@example.com>")
+      expect(mail[:from].to_s).to eq("City Library <library@example.com>")
+      expect(mail.subject).to eq('Reminder: "Solaris" is due on December 05, 2026')
+      bodies(mail).each do |body|
+        expect(body).to include("Anna Nowak", "Solaris", "Stanisław Lem", "000042", "December 05, 2026", "3 days", "100001")
+      end
+    end
+  end
+
+  describe "#due_today" do
+    subject(:mail) { described_class.with(borrowing:).due_today }
+
+    before { travel_to Time.zone.local(2026, 12, 5, 8, 0) }
+
+    it "tells the reader the book is due today" do
+      expect(mail.subject).to eq('"Solaris" is due today')
+      bodies(mail).each { |body| expect(body).to include("due today", "December 05, 2026") }
+    end
+  end
+
+  it "sends nothing when the book was returned after the reminder was queued" do
+    borrowing.update!(returned_at: Time.current)
+
+    expect(described_class.with(borrowing:).due_today.message).to be_a(ActionMailer::Base::NullMail)
+  end
+
+  it "renders the previews" do
+    preview = BorrowingReminderMailerPreview.new
+
+    expect(preview.due_soon.subject).to include("is due on")
+    expect(preview.due_today.subject).to include("is due today")
+  end
+end

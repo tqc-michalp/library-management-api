@@ -1,0 +1,7 @@
+<p>Hello <%= @reader.name %>,</p>
+<p>
+  <strong>&ldquo;<%= @book.title %>&rdquo;</strong> by <%= @book.author %>
+  (serial number <%= @book.serial_number %>) is <strong>due today</strong>, <%= l(@due_date, format: :long) %>.
+</p>
+<p>Please return it to the library today.</p>
+<p>Library card: <%= @reader.card_number %></p>
