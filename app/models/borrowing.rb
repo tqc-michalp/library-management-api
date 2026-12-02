@@ -11,7 +11,9 @@ class Borrowing < ApplicationRecord
 
   def active? = returned_at.nil?
 
-  def overdue?(now = Time.current) = active? && due_at < now
+  # A loan is due on the calendar day of due_at in the library time zone and overdue from the next day,
+  # so "due today" (reminders) and "overdue" never overlap.
+  def overdue?(today = Date.current) = active? && today > due_at.to_date
 
   private
 

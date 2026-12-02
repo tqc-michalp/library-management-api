@@ -25,7 +25,7 @@ module OpenapiSchemas
     borrowed_at: TIMESTAMP,
     due_at: TIMESTAMP.merge(description: "borrowed_at + 30 days"),
     returned_at: { type: %w[string null], format: "date-time", description: "null while the book is on loan" },
-    overdue: { type: :boolean, description: "Active and past due_at" }
+    overdue: { type: :boolean, description: "Active and past the due date (the calendar day of due_at, Europe/Warsaw)" }
   }.freeze
   BOOK = BOOK_SUMMARY.merge(
     status: { type: :string, enum: %w[available borrowed] },
