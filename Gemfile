@@ -45,4 +45,5 @@ group :development, :test do
   # Testing: RSpec with FactoryBot fixtures
   gem "rspec-rails", "~> 8.1"
   gem "factory_bot_rails", "~> 6.5"
+  gem "rswag-specs"
 end
