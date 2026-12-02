@@ -10,10 +10,11 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_221554) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_221805) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
+  enable_extension "pg_trgm"
 
   create_table "books", force: :cascade do |t|
     t.string "serial_number", null: false
@@ -21,7 +22,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_221554) do
     t.string "author", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["author"], name: "index_books_on_author_trigram", opclass: :gin_trgm_ops, using: :gin
     t.index ["serial_number"], name: "index_books_on_serial_number", unique: true
+    t.index ["title"], name: "index_books_on_title_trigram", opclass: :gin_trgm_ops, using: :gin
     t.check_constraint "btrim(author::text) <> ''::text AND char_length(author::text) <= 255", name: "books_author_not_blank_max_length"
     t.check_constraint "btrim(title::text) <> ''::text AND char_length(title::text) <= 255", name: "books_title_not_blank_max_length"
     t.check_constraint "serial_number::text ~ '^[0-9]{6}$'::text", name: "books_serial_number_six_digits"

@@ -31,7 +31,7 @@ HTTP ─▶ controllers/api/v1 ─▶ operations (multi-record use cases) ─▶
 
 | Table | Columns | Constraints |
 |---|---|---|
-| `books` | `serial_number`, `title`, `author`, timestamps | `serial_number` unique, CHECK `~ '^\d{6}$'`; title/author NOT NULL, CHECK not blank and ≤ 255 characters |
+| `books` | `serial_number`, `title`, `author`, timestamps | `serial_number` unique, CHECK `~ '^\d{6}$'`; title/author NOT NULL, CHECK not blank and ≤ 255 characters; trigram GIN indexes on title and author (search, ADR 25) |
 | `readers` | `card_number`, `name`, `email` (citext), timestamps | `card_number` unique, CHECK `~ '^\d{6}$'`; `email` unique (case-insensitive); name/email CHECK not blank and ≤ 255 characters |
 | `borrowings` | `book_id`, `reader_id`, `borrowed_at`, `due_at`, `returned_at`, `due_soon_reminder_sent_at`, `due_today_reminder_sent_at`, timestamps | FKs; partial UNIQUE (`book_id`) WHERE `returned_at IS NULL`; partial index (`due_at`) WHERE `returned_at IS NULL`; CHECK `due_at > borrowed_at`; CHECK `returned_at >= borrowed_at` |
 
