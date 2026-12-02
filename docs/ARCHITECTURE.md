@@ -1,7 +1,5 @@
 # Architecture
 
-> **Status:** everything except [reminders](#reminders) is implemented; reminders land in the next PR.
-
 ## Shape
 
 A Rails 8.1 API-only modular monolith backed by PostgreSQL. One process type serves HTTP (Puma),
@@ -35,7 +33,7 @@ HTTP ─▶ controllers/api/v1 ─▶ operations (multi-record use cases) ─▶
 |---|---|---|
 | `books` | `serial_number`, `title`, `author`, timestamps | `serial_number` unique, CHECK `~ '^\d{6}$'`; title/author NOT NULL |
 | `readers` | `card_number`, `name`, `email` (citext), timestamps | `card_number` unique, CHECK `~ '^\d{6}$'`; `email` unique (case-insensitive) |
-| `borrowings` | `book_id`, `reader_id`, `borrowed_at`, `due_at`, `returned_at`, timestamps (+ reminder columns, see [Reminders](#reminders)) | FKs; partial UNIQUE (`book_id`) WHERE `returned_at IS NULL`; CHECK `due_at > borrowed_at`; CHECK `returned_at >= borrowed_at` |
+| `borrowings` | `book_id`, `reader_id`, `borrowed_at`, `due_at`, `returned_at`, `due_soon_reminder_sent_at`, `due_today_reminder_sent_at`, timestamps | FKs; partial UNIQUE (`book_id`) WHERE `returned_at IS NULL`; partial index (`due_at`) WHERE `returned_at IS NULL`; CHECK `due_at > borrowed_at`; CHECK `returned_at >= borrowed_at` |
 
 A book's status is derived, not stored: it is *borrowed* iff it has a borrowing with `returned_at IS NULL`
 (`has_one :current_borrowing`). History is the set of all its borrowings. Deleting a book deletes its borrowings
@@ -65,12 +63,24 @@ and answers `422 validation_failed` (`"has already been taken"`), exactly like t
 
 ## Reminders
 
-A Solid Queue recurring task (`config/recurring.yml`) runs a job every morning in `Europe/Warsaw`. It selects active
-borrowings whose due **date** (in the library time zone) is 1–3 days ahead (`due_soon`, so a missed run is caught up)
-or today (`due_today`), using an index on `due_at` for active rows. Each reminder is *claimed* atomically
-(`UPDATE … SET <kind>_sent_at = now WHERE id = ? AND <kind>_sent_at IS NULL`) before the mail is enqueued,
-so reruns and concurrent workers never send duplicates (at-most-once delivery). Emails are not really sent:
-in the demo setup the full payload is visible in the logs and via mailer previews.
+```
+recurring task (08:00 Europe/Warsaw) ─▶ SendDueDateRemindersJob ─▶ claim (UPDATE … WHERE sent_at IS NULL)
+  or `bin/rails reminders:send`                                   └─▶ BorrowingReminderMailer.deliver_later ─▶ MailDeliveryJob
+```
+
+- **Schedule:** `config/recurring.yml` runs `SendDueDateRemindersJob` daily at 08:00 library time (cron with time zone);
+  the Solid Queue supervisor (`bin/jobs`, the compose `jobs` service) executes it. `bin/rails reminders:send` runs it on demand.
+- **Selection:** active borrowings whose due **date** in `Europe/Warsaw` is today (`due_today`) or 1–3 days ahead
+  (`due_soon`) and whose `<kind>_reminder_sent_at` is NULL. The date window is turned into a `due_at` time range,
+  so the partial index on active `due_at` is used. `due_soon` covers the whole window, so a missed daily run is caught
+  up the next day; `due_today` is not caught up (a day later the loan is overdue, not "due today") — ADR 21.
+- **Idempotency:** each reminder is claimed with a conditional `UPDATE … SET <kind>_reminder_sent_at = now WHERE id = ?
+  AND <kind>_reminder_sent_at IS NULL AND returned_at IS NULL`; only the caller that changed the row enqueues the email.
+  Reruns and concurrent workers therefore never duplicate a reminder (at-most-once; ADR 10).
+- **Email:** `BorrowingReminderMailer#due_soon` / `#due_today` (text + HTML) are delivered by a separate Active Job, so one
+  failing delivery does not affect others. The mailer sends nothing if the book was returned after the reminder was queued.
+- **No real email:** in development (and the compose demo) deliveries go to `tmp/mails` and the full message is
+  logged by the `jobs` service; previews are at `/rails/mailers/borrowing_reminder_mailer`.
 
 ## Runtime
 

@@ -1,43 +1,117 @@
 # Library Management API
 
-JSON API for library staff: manage books and readers, borrow and return books (30-day loans),
-with email reminders before and on the due date. Rails 8.1 · Ruby 4.0 · PostgreSQL · Solid Queue.
-
-> Work in progress: books, readers, borrowing and returning are implemented; email reminders follow in the next PR.
+JSON API for library staff: add, list, inspect and delete books, register readers, borrow and return books
+(30-day loans), with email reminders three days before and on the due date.
+Rails 8.1 (API-only) · Ruby 4.0 · PostgreSQL 18 · Solid Queue.
 
 ## Quick start
 
-Requires Docker only (Engine 25+ with Compose v2.20+) — no secrets or local Ruby needed.
+Requires Docker only (Engine 25+ with Compose v2.20+) — no secrets, master key or local Ruby.
 
 ```sh
 docker compose up --build
 curl -i http://localhost:3000/up        # 200 when the app is ready
 ```
 
-This starts PostgreSQL, the API on http://localhost:3000 and a Solid Queue worker. On first boot the databases are
-created and seeded with demo books, readers and loans (history, overdue, due soon). Swagger UI:
-http://localhost:3000/api-docs (served in every environment, unauthenticated like the API itself — see ADR 19).
+This starts PostgreSQL, the API on http://localhost:3000 and a Solid Queue worker. On first boot all databases are
+created and seeded with demo data: 10 books, 4 readers and loans relative to today — history, an overdue loan,
+one due in 3 days and one due today. Swagger UI: http://localhost:3000/api-docs
+(served in every environment, unauthenticated like the API itself — see ADR 19).
 Reset everything with `docker compose down -v`.
 
 ## Try it
 
 ```sh
-# Books with status; filter and search
-curl -s 'localhost:3000/api/v1/books?status=borrowed&q=lem'
-# One book with its full borrowing history
+# Books with availability; filter, search, paginate
+curl -s 'localhost:3000/api/v1/books?status=borrowed&q=lem&per_page=10'
+# One book with its full borrowing history (borrow/return dates, reader)
 curl -s localhost:3000/api/v1/books/000001
-# Add a book, lend it to a reader, return it
+# Add a book, lend it, return it
 curl -s -X POST localhost:3000/api/v1/books -H 'Content-Type: application/json' \
   -d '{"serial_number":"004217","title":"Solaris","author":"Stanisław Lem"}'
 curl -s -X POST localhost:3000/api/v1/books/004217/borrow -H 'Content-Type: application/json' -d '{"card_number":"100002"}'
 curl -s -X POST localhost:3000/api/v1/books/004217/return
-# Errors share one envelope, e.g. 409 when deleting a borrowed book
-curl -s -X DELETE localhost:3000/api/v1/books/000001
+# Delete a book (409 book_currently_borrowed while on loan)
+curl -s -X DELETE localhost:3000/api/v1/books/004217
+# Readers
+curl -s -X POST localhost:3000/api/v1/readers -H 'Content-Type: application/json' \
+  -d '{"card_number":"200001","name":"Ewa Lis","email":"ewa@example.com"}'
+curl -s localhost:3000/api/v1/readers/100001     # with active loans
 ```
 
-## Documentation
+Every error has the same shape: `{"error": {"code": "book_already_borrowed", "message": "...", "details": {...}}}`.
+Full contract: [`docs/API.md`](docs/API.md).
 
-- [`docs/API.md`](docs/API.md) — HTTP contract: endpoints, payloads, error codes ([`openapi.yaml`](docs/openapi.yaml) is generated from the specs)
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — structure, data model, invariants, concurrency
-- [`docs/DECISIONS.md`](docs/DECISIONS.md) — design decisions and trade-offs
-- [`AGENTS.md`](AGENTS.md) — how to work on the code: commands, conventions, definition of done
+### Reminders
+
+A recurring Solid Queue task runs every day at 08:00 (Europe/Warsaw). To see it now:
+
+```sh
+docker compose exec web bin/rails reminders:send   # run the daily job immediately (safe to repeat)
+docker compose logs jobs | grep -A12 "Delivered mail"  # full email payloads are logged by the worker
+```
+
+The seeded loans produce one "due soon" and one "due today" email; a second run sends nothing.
+Templates are browsable at http://localhost:3000/rails/mailers/borrowing_reminder_mailer. No real email is sent.
+
+## Key design decisions
+
+Details and alternatives: [`docs/DECISIONS.md`](docs/DECISIONS.md); structure: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+- **Natural keys:** six-digit `serial_number` / `card_number` stored as strings (leading zeros), used in URLs.
+- **Invariants enforced twice:** model validations for friendly errors, PostgreSQL constraints for truth —
+  CHECKs for formats and dates, unique indexes (case-insensitive email via `citext`) and a **partial unique index**
+  allowing at most one active borrowing per book.
+- **Status is derived** from the active borrowing, so availability and history can never disagree.
+- **Concurrency:** borrow/return/delete lock the book row; a lost race on the index still maps to a clean 409.
+  A threaded spec proves only one of four simultaneous borrows wins.
+- **Thin layers:** controllers for HTTP, two command objects (`BorrowBook`, `ReturnBook`) for multi-record use cases,
+  plain Ruby serializers; typed domain errors mapped to one error envelope in one place.
+- **Reminders:** daily job selects loans by due *date* in the library time zone and claims each reminder with an atomic
+  conditional `UPDATE`, so reruns and parallel workers never double-send; "due soon" catches up after a missed run.
+- **Contract kept honest:** request specs validate every response against strict schemas and generate
+  `docs/openapi.yaml`; CI fails if it is stale. List and detail endpoints run a constant number of queries (tested).
+- **Demo runtime:** compose uses the development environment on purpose (logs with email payloads, mailer previews,
+  no secrets); the same Dockerfile builds a production image by default.
+
+## Beyond the brief
+
+- **Readers resource** (create, list, show with active loans) — borrowing needs a registered reader.
+- **Filtering, search and pagination** on the book list, plus an `overdue` flag — what a staff screen needs first.
+- **Concurrency safety, uniform errors and OpenAPI/Swagger UI** — so the API is safe and self-describing for clients.
+- **Catch-up for "due soon" reminders** — one missed daily run should not drop a reminder.
+
+## Limitations
+
+- No authentication or authorization (out of scope per the brief).
+- Deleting a book deletes its borrowing history; readers cannot be edited or deleted; no renewals or loan limits.
+- Reminders are at-most-once: a crash between claiming and enqueuing loses that reminder. No overdue notices.
+- Emails are never actually sent; production SMTP and deployment are not configured.
+- Offset pagination counts rows per request; search uses `ILIKE` without a trigram index. Single library time zone.
+
+## Ideas for improvement
+
+- Staff authentication (API tokens) and an audit trail of who lent/returned what.
+- Soft delete or archiving for books to keep historical loans; reader management (update, deactivate).
+- Business rules: loan renewals, per-reader limits, blocking readers with overdue books, overdue notices.
+- Transactional outbox for at-least-once reminder delivery; real email provider with delivery tracking.
+- Keyset pagination and `pg_trgm` search for large catalogues; idempotency keys for POST requests.
+
+## Local development (without Docker)
+
+Ruby 4.0.10 and PostgreSQL; point to the database with `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`.
+
+```sh
+bin/setup --skip-server   # gems, databases, seeds
+bin/dev                   # API on :3000;  bin/jobs for the worker
+bin/ci                    # rubocop, bundler-audit, brakeman, rspec, OpenAPI drift check
+```
+
+Working agreements (commands, conventions, definition of done): [`AGENTS.md`](AGENTS.md).
+
+## AI-assisted development
+
+Built with [Claude Code](https://claude.com/claude-code) as a pair programmer: it drafted code, specs and docs in
+small reviewed commits (marked with a `Co-Authored-By` trailer). The architecture and trade-offs were decided, and
+every change reviewed and verified, by the author. [`AGENTS.md`](AGENTS.md) is the shared rulebook that both humans
+and the agent follow — it shows how the work was organized.
