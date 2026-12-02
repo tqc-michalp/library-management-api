@@ -1,4 +1,13 @@
 class BorrowingReminderMailer < ApplicationMailer
+  # The delivery job could not load the borrowing: it was deleted with its book after the reminder was queued.
+  # A borrowed book cannot be deleted, so it was returned first: send nothing, as #reminder does for a returned book.
+  # Any other failure (e.g. the database is down) still fails the job.
+  rescue_from ActiveJob::DeserializationError do |error|
+    raise error unless error.cause.is_a?(ActiveRecord::RecordNotFound)
+
+    logger.info "BorrowingReminderMailer: borrowing no longer exists, reminder not sent"
+  end
+
   before_action do
     @borrowing = params.fetch(:borrowing)
     @book = @borrowing.book

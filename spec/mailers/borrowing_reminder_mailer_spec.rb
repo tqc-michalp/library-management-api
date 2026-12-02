@@ -54,6 +54,24 @@ RSpec.describe BorrowingReminderMailer do
     expect(described_class.with(borrowing:).due_today.message).to be_a(ActionMailer::Base::NullMail)
   end
 
+  context "when the borrowing is gone before the queued reminder is delivered" do
+    before { described_class.with(borrowing:).due_today.deliver_later }
+
+    it "sends nothing and does not fail: the book was returned, then deleted with its history" do
+      ReturnBook.call(book:)
+      book.destroy_unless_borrowed!
+
+      expect { perform_enqueued_jobs }.not_to raise_error
+      expect(ActionMailer::Base.deliveries).to be_empty
+    end
+
+    it "still fails when the borrowing cannot be loaded for another reason" do
+      allow(GlobalID::Locator).to receive(:locate).and_raise(ActiveRecord::ConnectionNotEstablished)
+
+      expect { perform_enqueued_jobs }.to raise_error(ActiveJob::DeserializationError)
+    end
+  end
+
   it "renders the previews" do
     preview = BorrowingReminderMailerPreview.new
 

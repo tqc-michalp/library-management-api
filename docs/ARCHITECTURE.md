@@ -80,7 +80,8 @@ recurring task (hourly 08–20 Warsaw) ─▶ SendDueDateRemindersJob ─▶ cla
   Reruns and concurrent workers therefore never duplicate a reminder (at-most-once; ADR 10). If enqueuing the email
   raises, the claim is released (column reset to NULL) and the job fails, so the next hourly run retries it.
 - **Email:** `BorrowingReminderMailer#due_soon` / `#due_today` (text + HTML) are delivered by a separate Active Job, so one
-  failing delivery does not affect others. The mailer sends nothing if the book was returned after the reminder was queued.
+  failing delivery does not affect others. The mailer sends nothing if the book was returned after the reminder was queued,
+  including when the book has since been deleted with its history (the delivery job then completes instead of failing).
 - **No real email:** in development (and the compose demo) deliveries go to `tmp/mails`; `ApplicationMailer` logs that
   each message is NOT sent, followed by the full message, in the `jobs` service log. Previews are at
   `/rails/mailers/borrowing_reminder_mailer`.
