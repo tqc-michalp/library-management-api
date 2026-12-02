@@ -24,6 +24,19 @@ RSpec.describe BorrowingReminderMailer do
     end
   end
 
+  it "logs the delivery by borrowing and card number, without the email address" do
+    logged = []
+    allow(ActionMailer::Base.logger).to receive(:info).and_wrap_original do |original, *args, &block|
+      logged << args.first
+      original.call(*args, &block)
+    end
+
+    described_class.with(borrowing:).due_soon.deliver_now
+
+    expect(logged).to include("BorrowingReminderMailer#due_soon (borrowing #{borrowing.id}, card 100001): handed to :test delivery")
+    expect(logged.join).not_to include("anna@example.com")
+  end
+
   describe "#due_today" do
     subject(:mail) { described_class.with(borrowing:).due_today }
 

@@ -22,12 +22,15 @@ RSpec.describe ApplicationMailer do
     Dir.mktmpdir do |dir|
       allow(mailer).to receive_messages(delivery_method: :file, file_settings: { location: dir })
 
-      expect(deliver_and_capture_log).to include("ProbeMailer#probe to anna@example.com: NOT sent, written to tmp/mails")
+      expect(deliver_and_capture_log).to include("ProbeMailer#probe (1 recipient(s)): NOT sent, written to tmp/mails")
       expect(Dir.children(dir)).to eq([ "anna@example.com" ])
     end
   end
 
-  it "names the delivery method otherwise" do
-    expect(deliver_and_capture_log).to include("ProbeMailer#probe to anna@example.com: handed to :test delivery")
+  it "names the delivery method otherwise and never logs the address" do
+    log = deliver_and_capture_log
+
+    expect(log).to include("ProbeMailer#probe (1 recipient(s)): handed to :test delivery")
+    expect(log).not_to include("anna@example.com")
   end
 end

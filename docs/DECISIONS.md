@@ -134,5 +134,7 @@ not retry; no SMTP is configured), still loses a reminder. **Alternatives:** exa
 ### 22. No real email delivery; payloads in logs and previews
 Development (and therefore the compose demo) delivers with Action Mailer's `:file` method into `tmp/mails`; the `jobs`
 service logs an explicit "NOT sent, written to tmp/mails" line followed by the full message (debug level), so Action
-Mailer's generic "Delivered mail" is not mistaken for a sent email, and mailer previews show both templates. Production SMTP
-configuration is out of scope. **Why:** the brief asks only for observable payloads; no external service or secret needed.
+Mailer's generic "Delivered mail" is not mistaken for a sent email, and mailer previews show both templates. That info
+line identifies the borrowing and card number, never the address; the payload (personal data) is only logged at debug
+level, which production does not use. Production SMTP configuration is out of scope.
+**Why:** the brief asks only for observable payloads; no external service or secret needed.
