@@ -1,6 +1,6 @@
-# Central mapping of exceptions to the uniform error envelope:
+# Central mapping of expected exceptions to the uniform error envelope:
 #   { "error": { "code": "snake_case", "message": "...", "details": {} } }
-# Unexpected exceptions are intentionally not rescued here (500 + error tracking).
+# Anything else propagates to JsonExceptionsApp (500 internal_error, reported via Rails.error).
 class ApplicationController < ActionController::API
   rescue_from ActiveRecord::RecordNotUnique do
     render_error :conflict, "conflict", "Request conflicts with the current state of the resource"
@@ -12,6 +12,10 @@ class ApplicationController < ActionController::API
 
   rescue_from ActionDispatch::Http::Parameters::ParseError do
     render_error :bad_request, "bad_request", "Malformed request body"
+  end
+
+  rescue_from ActionDispatch::Http::MimeNegotiation::InvalidType do
+    render_error :bad_request, "bad_request", "Invalid Content-Type header"
   end
 
   rescue_from ActiveRecord::RecordNotFound do |error|

@@ -27,15 +27,17 @@ Every error uses one envelope; `details` is always present (possibly `{}`):
 
 | Status | `code` | When |
 |---|---|---|
-| 400 | `bad_request` | Missing/malformed body, missing parameter, invalid query parameter (`details.param`) |
-| 404 | `not_found` | Unknown book, reader or route |
+| 400 | `bad_request` | Malformed JSON body or `Content-Type` header, missing parameter, invalid query parameter (`details.param`) |
+| 404 | `not_found` | Unknown book, reader or route (including `/`) |
 | 409 | `book_already_borrowed` | Borrowing a book that is currently borrowed |
 | 409 | `book_not_borrowed` | Returning a book that is not borrowed |
 | 409 | `book_currently_borrowed` | Deleting a book that is currently borrowed |
 | 409 | `conflict` | Concurrent write lost a uniqueness race |
 | 422 | `validation_failed` | Invalid attributes; `details` maps field → messages |
+| 500 | `internal_error` | Unexpected server error; no internals are exposed |
 
-Unexpected server errors return `500` (not part of the contract).
+Any other HTTP error raised by the framework uses the same envelope with a status-derived code
+(e.g. `405 method_not_allowed`).
 
 ## Representations
 

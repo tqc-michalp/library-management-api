@@ -19,6 +19,9 @@ HTTP ─▶ controllers/api/v1 ─▶ operations (multi-record use cases) ─▶
 - **Models** hold validations, associations and query scopes.
 - **Errors**: domain failures raise `ApplicationError` subclasses (`status` + `code`);
   `ApplicationController` maps them and Active Record/param errors to the envelope in `docs/API.md`.
+  Everything else (unknown routes, unexpected exceptions) reaches `config.exceptions_app` = `JsonExceptionsApp`,
+  a plain Rack endpoint rendering the same envelope (`500 internal_error` without details). Unhandled exceptions are
+  reported through `Rails.error`, the hook for an error-tracking service (none is configured).
 
 ## Data model
 
