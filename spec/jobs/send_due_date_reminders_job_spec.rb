@@ -100,10 +100,14 @@ RSpec.describe SendDueDateRemindersJob do
     end
   end
 
-  it "is scheduled daily at 08:00 library time" do
+  it "is scheduled hourly from 08:00 to 20:00 library time, so a missed run is retried the same day" do
     task = Rails.application.config_for(:recurring, env: "production").fetch(:send_due_date_reminders)
+    cron = Fugit.parse_cron(task[:schedule])
+    runs = Enumerator.produce(cron.next_time(Time.zone.local(2026, 12, 2, 0, 30)).to_t) { cron.next_time(it).to_t }
 
     expect(task[:class].constantize).to eq(described_class)
-    expect(Fugit.parse_cron(task[:schedule]).next_time(now).to_t).to eq(Time.zone.local(2026, 12, 2, 8, 0))
+    expect(runs.take(14).map { it.in_time_zone.strftime("%d %H:%M") }).to eq(
+      (8..20).map { format("02 %02d:00", it) } + [ "03 08:00" ]
+    )
   end
 end

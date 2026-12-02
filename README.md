@@ -44,10 +44,11 @@ Full contract: [`docs/API.md`](docs/API.md).
 
 ### Reminders
 
-A recurring Solid Queue task runs every day at 08:00 (Europe/Warsaw). To see it now:
+A recurring Solid Queue task runs hourly from 08:00 to 20:00 (Europe/Warsaw); reruns skip reminders already sent.
+To see it now:
 
 ```sh
-docker compose exec web bin/rails reminders:send   # run the daily job immediately (safe to repeat)
+docker compose exec web bin/rails reminders:send   # run the reminder job immediately (safe to repeat)
 docker compose logs jobs | grep -A12 "Delivered mail"  # full email payloads are logged by the worker
 ```
 
@@ -67,8 +68,8 @@ Details and alternatives: [`docs/DECISIONS.md`](docs/DECISIONS.md); structure: [
   A threaded spec proves only one of four simultaneous borrows wins.
 - **Thin layers:** controllers for HTTP, two command objects (`BorrowBook`, `ReturnBook`) for multi-record use cases,
   plain Ruby serializers; typed domain errors mapped to one error envelope in one place.
-- **Reminders:** daily job selects loans by due *date* in the library time zone and claims each reminder with an atomic
-  conditional `UPDATE`, so reruns and parallel workers never double-send; "due soon" catches up after a missed run.
+- **Reminders:** an hourly daytime job selects loans by due *date* in the library time zone and claims each reminder
+  with an atomic conditional `UPDATE`, so reruns and parallel workers never double-send; missed runs are retried.
 - **Contract kept honest:** request specs validate every response against strict schemas and generate
   `docs/openapi.yaml`; CI fails if it is stale. List and detail endpoints run a constant number of queries (tested).
 - **Demo runtime:** compose uses the development environment on purpose (logs with email payloads, mailer previews,
@@ -79,7 +80,7 @@ Details and alternatives: [`docs/DECISIONS.md`](docs/DECISIONS.md); structure: [
 - **Readers resource** (create, list, show with active loans) — borrowing needs a registered reader.
 - **Filtering, search and pagination** on the book list, plus an `overdue` flag — what a staff screen needs first.
 - **Concurrency safety, uniform errors and OpenAPI/Swagger UI** — so the API is safe and self-describing for clients.
-- **Catch-up for "due soon" reminders** — one missed daily run should not drop a reminder.
+- **Reminder retries** — hourly daytime runs and a 1–3 day "due soon" window, so a deploy or outage does not drop a reminder.
 
 ## Limitations
 
