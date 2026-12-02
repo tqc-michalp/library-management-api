@@ -130,6 +130,7 @@ is overdue by then and overdue notices are out of scope), so it is consciously d
 whenever a run is missed); sending a late "due today" for overdue loans (misleading content).
 
 ### 22. No real email delivery; payloads in logs and previews
-Development (and therefore the compose demo) delivers with Action Mailer's `:file` method into `tmp/mails`; the full
-message is logged at debug level by the `jobs` service, and mailer previews show both templates. Production SMTP
+Development (and therefore the compose demo) delivers with Action Mailer's `:file` method into `tmp/mails`; the `jobs`
+service logs an explicit "NOT sent, written to tmp/mails" line followed by the full message (debug level), so Action
+Mailer's generic "Delivered mail" is not mistaken for a sent email, and mailer previews show both templates. Production SMTP
 configuration is out of scope. **Why:** the brief asks only for observable payloads; no external service or secret needed.
