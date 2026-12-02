@@ -49,7 +49,7 @@ To see it now:
 
 ```sh
 docker compose exec web bin/rails reminders:send   # run the reminder job immediately (safe to repeat)
-docker compose logs jobs | grep -A12 "Delivered mail"  # full email payloads are logged by the worker
+docker compose logs jobs | grep -A30 "NOT sent"  # the worker logs each email with its full payload
 ```
 
 The seeded loans produce one "due soon" and one "due today" email; a second run sends nothing.
