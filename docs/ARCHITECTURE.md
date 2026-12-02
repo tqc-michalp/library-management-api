@@ -77,7 +77,8 @@ recurring task (hourly 08–20 Warsaw) ─▶ SendDueDateRemindersJob ─▶ cla
   up; `due_today` is not caught up after its day (by then the loan is overdue, not "due today") — ADR 21.
 - **Idempotency:** each reminder is claimed with a conditional `UPDATE … SET <kind>_reminder_sent_at = now WHERE id = ?
   AND <kind>_reminder_sent_at IS NULL AND returned_at IS NULL`; only the caller that changed the row enqueues the email.
-  Reruns and concurrent workers therefore never duplicate a reminder (at-most-once; ADR 10).
+  Reruns and concurrent workers therefore never duplicate a reminder (at-most-once; ADR 10). If enqueuing the email
+  raises, the claim is released (column reset to NULL) and the job fails, so the next hourly run retries it.
 - **Email:** `BorrowingReminderMailer#due_soon` / `#due_today` (text + HTML) are delivered by a separate Active Job, so one
   failing delivery does not affect others. The mailer sends nothing if the book was returned after the reminder was queued.
 - **No real email:** in development (and the compose demo) deliveries go to `tmp/mails`; `ApplicationMailer` logs that

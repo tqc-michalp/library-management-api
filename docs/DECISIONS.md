@@ -126,8 +126,10 @@ for reminders already sent, so the extra runs only retry what a failed or missed
 `due_soon` window still catches up after a whole lost day. A "due today" email sent a day late would be wrong (the loan
 is overdue by then and overdue notices are out of scope), so it is consciously dropped if the worker is down from
 08:00 to 20:59 on the due date. Runs stop in the evening so nobody gets a reminder at night. A loan always starts
-30 days out, so the window never fires early. **Alternatives:** exact "today + 3" matching once a day (loses reminders
-whenever a run is missed); sending a late "due today" for overdue loans (misleading content).
+30 days out, so the window never fires early. If enqueuing a claimed reminder fails, the claim is released so the next
+run retries it; only a process crash between claim and enqueue, or a failed delivery (Action Mailer's delivery job does
+not retry; no SMTP is configured), still loses a reminder. **Alternatives:** exact "today + 3" matching once a day
+(loses reminders whenever a run is missed); sending a late "due today" for overdue loans (misleading content).
 
 ### 22. No real email delivery; payloads in logs and previews
 Development (and therefore the compose demo) delivers with Action Mailer's `:file` method into `tmp/mails`; the `jobs`
