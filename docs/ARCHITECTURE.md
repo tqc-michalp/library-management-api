@@ -56,8 +56,8 @@ rejects a second active borrowing; the resulting `RecordNotUnique` is mapped to 
 ## Reminders
 
 A Solid Queue recurring task (`config/recurring.yml`) runs a job every morning in `Europe/Warsaw`. It selects active
-borrowings whose due **date** (in the library time zone) is today + 3 days (`due_soon`) or today (`due_today`), using an
-index on `due_at` for active rows. Each reminder is *claimed* atomically
+borrowings whose due **date** (in the library time zone) is 1–3 days ahead (`due_soon`, so a missed run is caught up)
+or today (`due_today`), using an index on `due_at` for active rows. Each reminder is *claimed* atomically
 (`UPDATE … SET <kind>_sent_at = now WHERE id = ? AND <kind>_sent_at IS NULL`) before the mail is enqueued,
 so reruns and concurrent workers never send duplicates (at-most-once delivery). Emails are not really sent:
 in the demo setup the full payload is visible in the logs and via mailer previews.

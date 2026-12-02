@@ -51,9 +51,6 @@ COPY . .
 # -j 1 disable parallel compilation to avoid a QEMU bug: https://github.com/rails/bootsnap/issues/495
 RUN bundle exec bootsnap precompile -j 1 app/ lib/
 
-
-
-
 # Final stage for app image
 FROM base
 
@@ -69,6 +66,6 @@ COPY --chown=rails:rails --from=build /rails /rails
 # Entrypoint prepares the database.
 ENTRYPOINT ["/rails/bin/docker-entrypoint"]
 
-# Start server via Thruster by default, this can be overwritten at runtime
+# Production: Thruster serves on port 80 in front of Puma (compose runs Puma directly on 3000)
 EXPOSE 80
 CMD ["./bin/thrust", "./bin/rails", "server"]
