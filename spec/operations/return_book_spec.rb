@@ -12,6 +12,14 @@ RSpec.describe ReturnBook do
     expect(borrowing.book).not_to be_borrowed
   end
 
+  it "reads the active borrowing under the lock, not a copy cached on the book" do
+    book = create(:book)
+    expect(book.current_borrowing).to be_nil # cached while the book was available
+    borrowing = create(:borrowing, book: Book.find(book.id)) # lent meanwhile by another request
+
+    expect(described_class.call(book:)).to eq(borrowing)
+  end
+
   it "refuses a book that is not borrowed" do
     book = create(:book)
     create(:borrowing, :returned, book:)
