@@ -95,3 +95,25 @@ an improvement.
 `POST /books/:serial_number/borrow` answers `404 not_found` ("Reader not found") for an unknown `card_number`.
 **Why:** one consistent rule — referencing a record that does not exist is "not found", whatever the position of the
 key. **Alternative:** 422 (the body is semantically invalid); equally defensible, less uniform here.
+
+### 19. Scope beyond the brief
+Each addition is small and serves the brief's own operations:
+- **Readers resource** (create, list, show with active loans): a borrowing must reference an existing reader and
+  reminders need an email, so staff need a way to register and look one up.
+- **`status` and `q` filters on the book list**: "list books with their status" is most useful as "which copies are
+  available" and "find by title/author"; both are a single indexed or `ILIKE` predicate.
+- **`overdue` flag**: derived from `due_at`, costs nothing and answers the first question staff ask about a loan.
+  A loan is due on the *calendar day* of `due_at` in `Europe/Warsaw` and overdue from the next day, so "due today"
+  (reminders) and "overdue" never overlap. **Alternative:** compare timestamps (a book would turn overdue at 11:01
+  on its due date).
+- **Swagger UI** (`rswag-ui` + `ostruct` in the default Gemfile group): the OpenAPI document and UI are served in
+  every environment, like the rest of this unauthenticated API. **Trade-off:** in a real deployment they would sit
+  behind the same authentication as the API or be limited to non-production environments.
+
+### 20. Strict input types; uniqueness races reported as validation errors
+Attributes must be JSON strings and no input may contain a NUL byte; violations are `400 bad_request` (`StrictParams`
+concern). **Why:** strong parameters coerce numbers (`4217` loses its leading zeros and becomes a different card) and
+silently drop objects/arrays (misleading "can't be blank"); PostgreSQL rejects NUL bytes with an adapter error (500).
+A unique-index violation on create means a concurrent request won the race after validation passed; it is mapped
+(index → field) to the same `422 validation_failed` as the validation, so clients handle "already taken" once.
+**Alternative:** `409 conflict` for the race — one condition with two codes depending on timing.

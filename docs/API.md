@@ -16,6 +16,24 @@ A machine-readable OpenAPI 3.1 document is generated from the request specs into
 - Pagination: `page` (1–1 000 000, default 1), `per_page` (1–100, default 25). Other values → `400`.
   A page past the end returns an empty `data` array.
 
+## Validation rules
+
+Inputs are checked in two steps. Malformed input is rejected with `400 bad_request` (`details.param` names the field):
+every attribute must be a JSON **string** — `123456`, `true`, objects and arrays are not coerced — and no value
+anywhere in the path, query or body may contain a NUL byte. Well-formed values are then validated by the model;
+failures return `422 validation_failed` with all messages per field.
+
+| Field | Normalization | Rules (422 message) |
+|---|---|---|
+| `serial_number`, `card_number` | none (spaces are not stripped) | required; exactly six digits `^[0-9]{6}$` (`must be exactly six digits`); unique (`has already been taken`) |
+| `title`, `author`, `name` | `squish`: trimmed, inner whitespace collapsed | required, so whitespace-only is blank (`can't be blank`); at most 255 characters after normalization |
+| `email` | trimmed and lower-cased | required; valid address (`URI::MailTo::EMAIL_REGEXP`, `is invalid`); at most 255 characters; unique case-insensitively |
+| `card_number` (borrow) | none | required string (400 otherwise); unknown card → `404 Reader not found` |
+| `status`, `q` (book list) | none | strings; `status` is `available` or `borrowed` (400 otherwise); `q` matches title or author case-insensitively |
+
+Uniqueness is guaranteed by unique indexes too: when a concurrent request creates the same value first,
+the response is the same `422` (`has already been taken`).
+
 ## Errors
 
 Every error uses one envelope; `details` is always present (possibly `{}`):
@@ -83,4 +101,4 @@ Emails are stored lower-cased and are unique case-insensitively.
 | `GET /api/v1/readers/:card_number` | — | `200` Reader + `active_borrowings` (soonest due first) | 404 |
 | `GET /api-docs` | — | Swagger UI (`/api-docs/openapi.yaml` is the document) | — |
 
-Readers are an addition beyond the brief: a borrowing must reference an existing reader, so staff need a way to register one.
+Readers, the `status`/`q` filters and `overdue` go beyond the brief; see [ADR 19](DECISIONS.md#19-scope-beyond-the-brief).

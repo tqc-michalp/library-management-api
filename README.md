@@ -16,7 +16,8 @@ curl -i http://localhost:3000/up        # 200 when the app is ready
 
 This starts PostgreSQL, the API on http://localhost:3000 and a Solid Queue worker. On first boot the databases are
 created and seeded with demo books, readers and loans (history, overdue, due soon). Swagger UI:
-http://localhost:3000/api-docs. Reset everything with `docker compose down -v`.
+http://localhost:3000/api-docs (served in every environment, unauthenticated like the API itself — see ADR 19).
+Reset everything with `docker compose down -v`.
 
 ## Try it
 

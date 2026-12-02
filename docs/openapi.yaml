@@ -3,8 +3,9 @@ openapi: 3.1.0
 info:
   title: Library Management API
   version: v1
-  description: 'JSON API for library staff. Human-readable contract and error codes:
-    docs/API.md.'
+  description: 'JSON API for library staff. Human-readable contract, validation rules
+    and error codes: docs/API.md. Any endpoint answers 400 bad_request to a NUL byte
+    in the path, query or body.'
 servers:
 - url: http://localhost:3000
 paths:
@@ -67,7 +68,26 @@ paths:
           content:
             application/json:
               schema:
-                "$ref": "#/components/schemas/Error"
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                        - bad_request
+                      message:
+                        type: string
+                      details:
+                        type: object
+                        additionalProperties: true
+                    required:
+                    - code
+                    - message
+                    - details
+                required:
+                - error
     post:
       summary: Add a book
       tags:
@@ -90,13 +110,51 @@ paths:
           content:
             application/json:
               schema:
-                "$ref": "#/components/schemas/Error"
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                        - bad_request
+                      message:
+                        type: string
+                      details:
+                        type: object
+                        additionalProperties: true
+                    required:
+                    - code
+                    - message
+                    - details
+                required:
+                - error
         '422':
           description: validation failed
           content:
             application/json:
               schema:
-                "$ref": "#/components/schemas/Error"
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                        - validation_failed
+                      message:
+                        type: string
+                      details:
+                        type: object
+                        additionalProperties: true
+                    required:
+                    - code
+                    - message
+                    - details
+                required:
+                - error
       requestBody:
         content:
           application/json:
@@ -131,7 +189,26 @@ paths:
           content:
             application/json:
               schema:
-                "$ref": "#/components/schemas/Error"
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                        - not_found
+                      message:
+                        type: string
+                      details:
+                        type: object
+                        additionalProperties: true
+                    required:
+                    - code
+                    - message
+                    - details
+                required:
+                - error
     delete:
       summary: Delete a book (and its history)
       tags:
@@ -144,13 +221,51 @@ paths:
           content:
             application/json:
               schema:
-                "$ref": "#/components/schemas/Error"
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                        - not_found
+                      message:
+                        type: string
+                      details:
+                        type: object
+                        additionalProperties: true
+                    required:
+                    - code
+                    - message
+                    - details
+                required:
+                - error
         '409':
           description: book is currently borrowed
           content:
             application/json:
               schema:
-                "$ref": "#/components/schemas/Error"
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                        - book_currently_borrowed
+                      message:
+                        type: string
+                      details:
+                        type: object
+                        additionalProperties: true
+                    required:
+                    - code
+                    - message
+                    - details
+                required:
+                - error
   "/api/v1/books/{serial_number}/borrow":
     parameters:
     - name: serial_number
@@ -182,19 +297,76 @@ paths:
           content:
             application/json:
               schema:
-                "$ref": "#/components/schemas/Error"
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                        - bad_request
+                      message:
+                        type: string
+                      details:
+                        type: object
+                        additionalProperties: true
+                    required:
+                    - code
+                    - message
+                    - details
+                required:
+                - error
         '404':
           description: book or reader not found
           content:
             application/json:
               schema:
-                "$ref": "#/components/schemas/Error"
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                        - not_found
+                      message:
+                        type: string
+                      details:
+                        type: object
+                        additionalProperties: true
+                    required:
+                    - code
+                    - message
+                    - details
+                required:
+                - error
         '409':
           description: book already borrowed
           content:
             application/json:
               schema:
-                "$ref": "#/components/schemas/Error"
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                        - book_already_borrowed
+                      message:
+                        type: string
+                      details:
+                        type: object
+                        additionalProperties: true
+                    required:
+                    - code
+                    - message
+                    - details
+                required:
+                - error
       requestBody:
         content:
           application/json:
@@ -235,13 +407,51 @@ paths:
           content:
             application/json:
               schema:
-                "$ref": "#/components/schemas/Error"
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                        - not_found
+                      message:
+                        type: string
+                      details:
+                        type: object
+                        additionalProperties: true
+                    required:
+                    - code
+                    - message
+                    - details
+                required:
+                - error
         '409':
           description: book is not borrowed
           content:
             application/json:
               schema:
-                "$ref": "#/components/schemas/Error"
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                        - book_not_borrowed
+                      message:
+                        type: string
+                      details:
+                        type: object
+                        additionalProperties: true
+                    required:
+                    - code
+                    - message
+                    - details
+                required:
+                - error
   "/api/v1/readers":
     get:
       summary: List readers
@@ -286,7 +496,26 @@ paths:
           content:
             application/json:
               schema:
-                "$ref": "#/components/schemas/Error"
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                        - bad_request
+                      message:
+                        type: string
+                      details:
+                        type: object
+                        additionalProperties: true
+                    required:
+                    - code
+                    - message
+                    - details
+                required:
+                - error
     post:
       summary: Register a reader
       tags:
@@ -309,13 +538,51 @@ paths:
           content:
             application/json:
               schema:
-                "$ref": "#/components/schemas/Error"
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                        - bad_request
+                      message:
+                        type: string
+                      details:
+                        type: object
+                        additionalProperties: true
+                    required:
+                    - code
+                    - message
+                    - details
+                required:
+                - error
         '422':
           description: validation failed
           content:
             application/json:
               schema:
-                "$ref": "#/components/schemas/Error"
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                        - validation_failed
+                      message:
+                        type: string
+                      details:
+                        type: object
+                        additionalProperties: true
+                    required:
+                    - code
+                    - message
+                    - details
+                required:
+                - error
       requestBody:
         content:
           application/json:
@@ -350,7 +617,26 @@ paths:
           content:
             application/json:
               schema:
-                "$ref": "#/components/schemas/Error"
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                        - not_found
+                      message:
+                        type: string
+                      details:
+                        type: object
+                        additionalProperties: true
+                    required:
+                    - code
+                    - message
+                    - details
+                required:
+                - error
 components:
   schemas:
     Book:
@@ -424,9 +710,15 @@ components:
           example: '004217'
         title:
           type: string
+          minLength: 1
+          maxLength: 255
+          description: Whitespace is squished
           example: Solaris
         author:
           type: string
+          minLength: 1
+          maxLength: 255
+          description: Whitespace is squished
           example: Stanisław Lem
       required:
       - serial_number
@@ -482,9 +774,15 @@ components:
           example: '000123'
         name:
           type: string
+          minLength: 1
+          maxLength: 255
+          description: Whitespace is squished
           example: Anna Nowak
         email:
           type: string
+          minLength: 1
+          maxLength: 255
+          description: Stripped and lower-cased
           format: email
           example: anna@example.com
       required:
@@ -658,23 +956,3 @@ components:
       - per_page
       - total_count
       - total_pages
-    Error:
-      type: object
-      properties:
-        error:
-          type: object
-          properties:
-            code:
-              type: string
-              example: validation_failed
-            message:
-              type: string
-            details:
-              type: object
-              additionalProperties: true
-          required:
-          - code
-          - message
-          - details
-      required:
-      - error

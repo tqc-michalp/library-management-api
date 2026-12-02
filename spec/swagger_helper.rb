@@ -21,6 +21,16 @@ module OpenapiSchemas
     name: { type: :string, example: "Anna Nowak" },
     email: { type: :string, format: :email, example: "anna@example.com" }
   }.freeze
+  # Input rules (docs/API.md, "Validation rules"); length limits apply after whitespace normalization.
+  TEXT_INPUT = { type: :string, minLength: 1, maxLength: 255, description: "Whitespace is squished" }.freeze
+  BOOK_INPUT = BOOK_SUMMARY.merge(
+    title: TEXT_INPUT.merge(example: "Solaris"),
+    author: TEXT_INPUT.merge(example: "Stanisław Lem")
+  ).freeze
+  READER_INPUT = READER_SUMMARY.merge(
+    name: TEXT_INPUT.merge(example: "Anna Nowak"),
+    email: TEXT_INPUT.merge(format: :email, description: "Stripped and lower-cased", example: "anna@example.com")
+  ).freeze
   BORROWING_TIMES = {
     borrowed_at: TIMESTAMP,
     due_at: TIMESTAMP.merge(description: "borrowed_at + 30 days"),
@@ -35,10 +45,10 @@ module OpenapiSchemas
   ALL = {
     Book: object(BOOK),
     BookWithHistory: object(BOOK.merge(borrowings: { type: :array, items: ref("BookBorrowing"), description: "Newest first" })),
-    BookInput: { type: :object, properties: BOOK_SUMMARY, required: BOOK_SUMMARY.keys },
+    BookInput: { type: :object, properties: BOOK_INPUT, required: BOOK_INPUT.keys },
     Reader: object(READER_SUMMARY),
     ReaderWithActiveBorrowings: object(READER_SUMMARY.merge(active_borrowings: { type: :array, items: ref("ReaderBorrowing") })),
-    ReaderInput: { type: :object, properties: READER_SUMMARY, required: READER_SUMMARY.keys },
+    ReaderInput: { type: :object, properties: READER_INPUT, required: READER_INPUT.keys },
     Borrowing: object({ book: object(BOOK_SUMMARY), reader: object(READER_SUMMARY) }.merge(BORROWING_TIMES)),
     BookBorrowing: object({ reader: object(READER_SUMMARY) }.merge(BORROWING_TIMES)),
     ReaderBorrowing: object({ book: object(BOOK_SUMMARY) }.merge(BORROWING_TIMES)),
@@ -47,18 +57,16 @@ module OpenapiSchemas
       per_page: { type: :integer, minimum: 1, maximum: 100 },
       total_count: { type: :integer, minimum: 0 },
       total_pages: { type: :integer, minimum: 0 }
-    ),
-    Error: object(
-      error: object(
-        code: { type: :string, example: "validation_failed" },
-        message: { type: :string },
-        details: { type: :object, additionalProperties: true }
-      )
     )
   }.freeze
 
   def self.data(schema) = object(data: schema)
   def self.list(name) = object(data: { type: :array, items: ref(name) }, meta: ref("PaginationMeta"))
+
+  # Error envelope listing the codes a given response can carry (docs/API.md, "Errors").
+  def self.error(*codes)
+    object(error: object(code: { type: :string, enum: codes }, message: { type: :string }, details: { type: :object, additionalProperties: true }))
+  end
 end
 
 RSpec.configure do |config|
@@ -72,7 +80,8 @@ RSpec.configure do |config|
       info: {
         title: "Library Management API",
         version: "v1",
-        description: "JSON API for library staff. Human-readable contract and error codes: docs/API.md."
+        description: "JSON API for library staff. Human-readable contract, validation rules and error codes: " \
+                     "docs/API.md. Any endpoint answers 400 bad_request to a NUL byte in the path, query or body."
       },
       servers: [ { url: "http://localhost:3000" } ],
       paths: {},
