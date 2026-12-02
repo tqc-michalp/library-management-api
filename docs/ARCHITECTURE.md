@@ -14,7 +14,8 @@ HTTP ─▶ controllers/api/v1 ─▶ operations (multi-record use cases) ─▶
 ```
 
 - **Controllers** (`app/controllers/api/v1`) translate HTTP ↔ Ruby: strong params, status codes, serializers,
-  pagination (`Pagination` concern). Simple CRUD calls models directly.
+  pagination (`Pagination` concern). Simple CRUD calls models directly. The `StrictParams` concern rejects NUL bytes
+  anywhere in the request and non-string scalar inputs (400) before they reach models or PostgreSQL.
 - **Operations** (`app/operations`: `BorrowBook`, `ReturnBook`) own a transaction and a row lock for use cases
   touching several records. `.call(...)` returns the affected borrowing or raises a domain error.
 - **Models** hold validations, associations, query scopes and single-aggregate behavior

@@ -1,7 +1,7 @@
 require "swagger_helper"
 
 RSpec.describe "Borrowing and returning", type: :request do
-  let(:error) { response.parsed_body.fetch("error") }
+  def error = response.parsed_body.fetch("error")
   let(:book_record) { create(:book, serial_number: "004217") }
   let(:reader_record) { create(:reader, card_number: "000123") }
   let(:serial_number) { book_record.serial_number }
@@ -103,6 +103,13 @@ RSpec.describe "Borrowing and returning", type: :request do
   end
 
   describe "edge cases" do
+    it "rejects a card number sent as a JSON number (leading zeros would be lost)" do
+      post "/api/v1/books/#{serial_number}/borrow", params: { card_number: 4217 }, as: :json
+
+      expect(response).to have_http_status(:bad_request)
+      expect(error).to include("code" => "bad_request", "details" => { "param" => "card_number" })
+    end
+
     it "returns 404 for an unknown book even with a valid reader" do
       post "/api/v1/books/999999/borrow", params: { card_number: reader_record.card_number }, as: :json
 

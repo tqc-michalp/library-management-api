@@ -26,7 +26,7 @@ Every error uses one envelope; `details` is always present (possibly `{}`):
 
 | Status | `code` | When |
 |---|---|---|
-| 400 | `bad_request` | Malformed JSON body or `Content-Type` header, missing body or parameter, invalid query parameter; `details.param` names it when known |
+| 400 | `bad_request` | Malformed JSON body or `Content-Type` header, missing body or parameter, a parameter of the wrong JSON type or containing a NUL byte, invalid query parameter; `details.param` names it when known |
 | 404 | `not_found` | Unknown book, reader or route (including `/`); `message` names the resource (`"Reader not found"`) |
 | 409 | `book_already_borrowed` | Borrowing a book that is currently borrowed (`details.serial_number`) |
 | 409 | `book_not_borrowed` | Returning a book that is not borrowed (`details.serial_number`) |
