@@ -21,7 +21,7 @@ default: &default
 
 
 # Connection settings (host, user, password, port) come from the standard libpq
-# environment variables PGHOST, PGUSER, PGPASSWORD, PGPORT (see docker-compose.yml).
+# environment variables PGHOST, PGUSER, PGPASSWORD, PGPORT (see compose.yaml).
 development:
   primary: &primary_development
     <<: *default

@@ -61,12 +61,13 @@ production image by default (build args select the environment). **Alternative:*
 need a secret key base and extra config to expose previews and mail payloads, for no benefit in a demo.
 
 ### 12. Solid Queue in development, with its own database
-**Why:** the compose `jobs` worker and recurring tasks behave as in production. **Alternative:** the async adapter
-(no recurring tasks, jobs die with the web process).
+**Why:** the compose `jobs` worker behaves as in production; `config/recurring.yml` defines the same recurring tasks
+for development and production. **Alternative:** the async adapter (no recurring tasks, jobs die with the web process).
 
 ### 13. Generated Rails 8 defaults: remove Kamal, keep the rest
 Kamal (`config/deploy.yml` with placeholder servers) was removed: deployment is out of scope and a fake deploy
-target would mislead. Solid Cache/Cable, Thruster and the production Dockerfile stay as untouched Rails defaults.
+target would mislead. Solid Cache/Cable and Thruster stay as Rails defaults; the generated production Dockerfile is
+kept, only parametrized with `RAILS_ENV` / `BUNDLE_WITHOUT` build args for compose (ADR 11).
 
 ### 14. RSpec + FactoryBot
 **Why:** expressive request specs for the contract; factories keep test data explicit. Tests run in random order
