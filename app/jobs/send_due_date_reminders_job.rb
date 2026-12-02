@@ -22,9 +22,10 @@ class SendDueDateRemindersJob < ApplicationJob
   def remind(kind, due_days)
     column = :"#{kind}_reminder_sent_at"
     Borrowing.active.where(column => nil).due_on(due_days).find_each.count do |borrowing|
-      claimed = claim(borrowing, column)
-      BorrowingReminderMailer.with(borrowing:).public_send(kind).deliver_later if claimed
-      claimed
+      next false unless claim(borrowing, column)
+
+      enqueue(kind, borrowing, column)
+      true
     end
   end
 
@@ -32,5 +33,14 @@ class SendDueDateRemindersJob < ApplicationJob
   def claim(borrowing, column)
     now = Time.current
     Borrowing.active.where(id: borrowing.id, column => nil).update_all(column => now, updated_at: now) == 1
+  end
+
+  # If the email cannot be enqueued (e.g. the queue database is down), release the claim so the next run retries it,
+  # then fail the job so the error is visible.
+  def enqueue(kind, borrowing, column)
+    BorrowingReminderMailer.with(borrowing:).public_send(kind).deliver_later
+  rescue StandardError
+    Borrowing.where(id: borrowing.id).update_all(column => nil)
+    raise
   end
 end

@@ -100,6 +100,22 @@ RSpec.describe SendDueDateRemindersJob do
     end
   end
 
+  it "releases the claim when the email cannot be enqueued, so the next run retries it" do
+    loan = loan_due(Time.zone.local(2026, 12, 2, 18, 0))
+    delivery = instance_double(ActionMailer::MessageDelivery)
+    allow(delivery).to receive(:deliver_later).and_raise(ActiveRecord::ConnectionNotEstablished, "queue database down")
+    allow(BorrowingReminderMailer).to receive(:with).and_return(double(due_today: delivery))
+
+    expect { described_class.perform_now }.to raise_error(ActiveRecord::ConnectionNotEstablished)
+    expect(loan.reload.due_today_reminder_sent_at).to be_nil
+
+    allow(BorrowingReminderMailer).to receive(:with).and_call_original
+    described_class.perform_now
+
+    expect(enqueued_reminders).to eq([ [ "due_today", loan ] ])
+    expect(loan.reload.due_today_reminder_sent_at).to eq(now)
+  end
+
   it "is scheduled hourly from 08:00 to 20:00 library time, so a missed run is retried the same day" do
     task = Rails.application.config_for(:recurring, env: "production").fetch(:send_due_date_reminders)
     cron = Fugit.parse_cron(task[:schedule])

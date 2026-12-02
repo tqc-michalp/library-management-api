@@ -86,7 +86,9 @@ Details and alternatives: [`docs/DECISIONS.md`](docs/DECISIONS.md); structure: [
 
 - No authentication or authorization (out of scope per the brief).
 - Deleting a book deletes its borrowing history; readers cannot be edited or deleted; no renewals or loan limits.
-- Reminders are at-most-once: a crash between claiming and enqueuing loses that reminder. No overdue notices.
+- Reminders are at-most-once. A failed enqueue releases its claim and is retried by the next hourly run, but a
+  process crash between claim and enqueue loses that reminder, and Action Mailer's delivery job does not retry a
+  failed delivery (a real SMTP setup would add `retry_on` for transient errors). No overdue notices.
 - Emails are never actually sent; production SMTP and deployment are not configured.
 - Offset pagination counts rows per request; search uses `ILIKE` without a trigram index. Single library time zone.
 
