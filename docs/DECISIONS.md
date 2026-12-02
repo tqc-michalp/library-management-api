@@ -118,12 +118,16 @@ A unique-index violation on create means a concurrent request won the race after
 (index → field) to the same `422 validation_failed` as the validation, so clients handle "already taken" once.
 **Alternative:** `409 conflict` for the race — one condition with two codes depending on timing.
 
-### 21. Reminder windows: catch-up for "due soon", none for "due today"
+### 21. Reminder runs and windows: hourly during the day, catch-up for "due soon", none for "due today"
+The job runs every hour from 08:00 to 20:00 library time (refining ADR 10's "daily"); claims make every rerun a no-op
+for reminders already sent, so the extra runs only retry what a failed or missed run left behind.
 `due_soon` goes to active loans due 1–3 days ahead that have not had it yet; `due_today` only on the due date.
-**Why:** a single missed daily run (deploy, outage) must not silently drop the "due soon" reminder, while a "due today"
-email sent a day late would be wrong — the loan is overdue by then (overdue notices are out of scope). A loan always
-starts 30 days out, so the window never fires early. **Alternative:** exact "today + 3" matching (simpler, loses
-reminders whenever a run is missed).
+**Why:** a deploy or outage must not silently drop a reminder — hourly runs retry within the same day, and the
+`due_soon` window still catches up after a whole lost day. A "due today" email sent a day late would be wrong (the loan
+is overdue by then and overdue notices are out of scope), so it is consciously dropped if the worker is down from
+08:00 to 20:59 on the due date. Runs stop in the evening so nobody gets a reminder at night. A loan always starts
+30 days out, so the window never fires early. **Alternatives:** exact "today + 3" matching once a day (loses reminders
+whenever a run is missed); sending a late "due today" for overdue loans (misleading content).
 
 ### 22. No real email delivery; payloads in logs and previews
 Development (and therefore the compose demo) delivers with Action Mailer's `:file` method into `tmp/mails`; the full

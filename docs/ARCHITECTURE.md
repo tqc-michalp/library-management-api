@@ -64,16 +64,17 @@ and answers `422 validation_failed` (`"has already been taken"`), exactly like t
 ## Reminders
 
 ```
-recurring task (08:00 Europe/Warsaw) ─▶ SendDueDateRemindersJob ─▶ claim (UPDATE … WHERE sent_at IS NULL)
+recurring task (hourly 08–20 Warsaw) ─▶ SendDueDateRemindersJob ─▶ claim (UPDATE … WHERE sent_at IS NULL)
   or `bin/rails reminders:send`                                   └─▶ BorrowingReminderMailer.deliver_later ─▶ MailDeliveryJob
 ```
 
-- **Schedule:** `config/recurring.yml` runs `SendDueDateRemindersJob` daily at 08:00 library time (cron with time zone);
+- **Schedule:** `config/recurring.yml` runs `SendDueDateRemindersJob` hourly from 08:00 to 20:00 library time (cron with
+  time zone), so a failed or missed run is retried the same day;
   the Solid Queue supervisor (`bin/jobs`, the compose `jobs` service) executes it. `bin/rails reminders:send` runs it on demand.
 - **Selection:** active borrowings whose due **date** in `Europe/Warsaw` is today (`due_today`) or 1–3 days ahead
   (`due_soon`) and whose `<kind>_reminder_sent_at` is NULL. The date window is turned into a `due_at` time range,
-  so the partial index on active `due_at` is used. `due_soon` covers the whole window, so a missed daily run is caught
-  up the next day; `due_today` is not caught up (a day later the loan is overdue, not "due today") — ADR 21.
+  so the partial index on active `due_at` is used. `due_soon` covers the whole window, so even a whole lost day is caught
+  up; `due_today` is not caught up after its day (by then the loan is overdue, not "due today") — ADR 21.
 - **Idempotency:** each reminder is claimed with a conditional `UPDATE … SET <kind>_reminder_sent_at = now WHERE id = ?
   AND <kind>_reminder_sent_at IS NULL AND returned_at IS NULL`; only the caller that changed the row enqueues the email.
   Reruns and concurrent workers therefore never duplicate a reminder (at-most-once; ADR 10).

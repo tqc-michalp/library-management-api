@@ -1,12 +1,12 @@
-# Runs daily (config/recurring.yml) and emails readers about loans due soon and due today.
+# Runs hourly during the day (config/recurring.yml) and emails readers about loans due soon and due today.
 # Each reminder is claimed atomically before its email is enqueued, so reruns and concurrent
 # workers never send it twice (at-most-once delivery; docs/DECISIONS.md ADR 10 and 21).
 class SendDueDateRemindersJob < ApplicationJob
   queue_as :default
 
   # Reminder kind => days from today on which a loan's due date must fall.
-  # due_soon spans the whole window so a missed daily run still reminds the reader (catch-up);
-  # due_today has no catch-up: after the due date the loan is overdue instead.
+  # due_soon spans the whole window so even a lost day still reminds the reader (catch-up);
+  # due_today has no catch-up after its day: the loan is overdue by then (ADR 21).
   WINDOWS = { due_soon: 1..3, due_today: 0..0 }.freeze
 
   def perform
