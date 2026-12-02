@@ -23,6 +23,15 @@ Rails.application.configure do
     config.action_controller.perform_caching = false
   end
 
+  # Containers (docker compose) log to STDOUT instead of log/development.log.
+  if ENV["RAILS_LOG_TO_STDOUT"].present?
+    config.logger = ActiveSupport::TaggedLogging.logger(STDOUT)
+  end
+
+  # Run jobs through Solid Queue (worker: bin/jobs), same backend as production.
+  config.active_job.queue_adapter = :solid_queue
+  config.solid_queue.connects_to = { database: { writing: :queue } }
+
   # Change to :null_store to avoid any caching.
   config.cache_store = :memory_store
 
