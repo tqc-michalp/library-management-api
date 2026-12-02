@@ -148,3 +148,13 @@ two production databases to provision and back up, and configuration to keep in 
 features or caching later means adding them back (one gem, one database or a store setting) — with a measured need.
 **Alternatives:** keep the generated defaults (unused surface); replace `gem "rails"` with individual framework gems to
 drop `actioncable` from the lockfile too (non-standard Gemfile for a gem that is installed but never loaded).
+
+### 24. Text limits enforced by the database too
+`title`, `author`, reader `name` and `email` must be non-blank and at most 255 characters, checked by the models and by
+CHECK constraints (`btrim(…) <> ''`, `char_length(…) <= 255`), like every other invariant. The limit lives in
+`ApplicationRecord::MAX_TEXT_LENGTH` (validations and the OpenAPI schema read it); the migration keeps the literal so it
+never changes, and model specs assert that model and database accept and reject the same lengths (in characters, not
+bytes). The migration refuses to run while existing rows violate the rules and lists their ids: a blank title or a
+truncated name cannot be repaired automatically. **Why:** writes that skip validations (console, bulk imports, future code)
+must not store data the API would reject. **Alternatives:** `varchar(255)` (length only, and changing a limit means
+rewriting the column type); a domain type (more machinery for four columns).

@@ -30,6 +30,9 @@ RSpec.describe Reader do
   end
 
   describe "database constraints" do
+    it_behaves_like "a checked text column", :name
+    it_behaves_like "a checked text column", :email, value: ->(length) { "#{'a' * (length - 12)}@example.com" }
+
     it "rejects a malformed card number" do
       expect { build(:reader, card_number: "abc123").save(validate: false) }.to raise_error(ActiveRecord::StatementInvalid, /card_number_six_digits/)
     end

@@ -22,7 +22,7 @@ module OpenapiSchemas
     email: { type: :string, format: :email, example: "anna@example.com" }
   }.freeze
   # Input rules (docs/API.md, "Validation rules"); length limits apply after whitespace normalization.
-  TEXT_INPUT = { type: :string, minLength: 1, maxLength: 255, description: "Whitespace is squished" }.freeze
+  TEXT_INPUT = { type: :string, minLength: 1, maxLength: ApplicationRecord::MAX_TEXT_LENGTH, description: "Whitespace is squished" }.freeze
   BOOK_INPUT = BOOK_SUMMARY.merge(
     title: TEXT_INPUT.merge(example: "Solaris"),
     author: TEXT_INPUT.merge(example: "Stanisław Lem")
