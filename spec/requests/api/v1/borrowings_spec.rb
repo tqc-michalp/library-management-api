@@ -38,21 +38,21 @@ RSpec.describe "Borrowing and returning", type: :request do
       end
 
       response "400", "card_number missing" do
-        schema OpenapiSchemas.ref("Error")
+        schema OpenapiSchemas.error("bad_request")
         let(:body) { {} }
 
         run_test! { expect(error).to include("code" => "bad_request", "details" => { "param" => "card_number" }) }
       end
 
       response "404", "book or reader not found" do
-        schema OpenapiSchemas.ref("Error")
+        schema OpenapiSchemas.error("not_found")
         let(:body) { { card_number: "999999" } }
 
         run_test! { expect(error).to include("code" => "not_found", "message" => "Reader not found") }
       end
 
       response "409", "book already borrowed" do
-        schema OpenapiSchemas.ref("Error")
+        schema OpenapiSchemas.error("book_already_borrowed")
         before { create(:borrowing, book: book_record) }
 
         run_test! do
@@ -88,14 +88,14 @@ RSpec.describe "Borrowing and returning", type: :request do
       end
 
       response "404", "book not found" do
-        schema OpenapiSchemas.ref("Error")
+        schema OpenapiSchemas.error("not_found")
         let(:serial_number) { "999999" }
 
         run_test! { expect(error).to include("code" => "not_found", "message" => "Book not found") }
       end
 
       response "409", "book is not borrowed" do
-        schema OpenapiSchemas.ref("Error")
+        schema OpenapiSchemas.error("book_not_borrowed")
 
         run_test! { expect(error).to include("code" => "book_not_borrowed", "details" => { "serial_number" => "004217" }) }
       end

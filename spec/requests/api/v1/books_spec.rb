@@ -44,7 +44,7 @@ RSpec.describe "Books", type: :request do
       end
 
       response "400", "invalid query parameter" do
-        schema OpenapiSchemas.ref("Error")
+        schema OpenapiSchemas.error("bad_request")
         let(:status) { "lost" }
 
         run_test! { expect(error).to include("code" => "bad_request", "details" => { "param" => "status" }) }
@@ -71,14 +71,14 @@ RSpec.describe "Books", type: :request do
       end
 
       response "400", "missing body" do
-        schema OpenapiSchemas.ref("Error")
+        schema OpenapiSchemas.error("bad_request")
         let(:book) { {} }
 
         run_test! { expect(error).to include("code" => "bad_request", "details" => { "param" => "book" }) }
       end
 
       response "422", "validation failed" do
-        schema OpenapiSchemas.ref("Error")
+        schema OpenapiSchemas.error("validation_failed")
         let(:book) { { serial_number: "4217", title: "", author: "Lem" } }
         before { create(:book, serial_number: "004217") }
 
@@ -119,7 +119,7 @@ RSpec.describe "Books", type: :request do
       end
 
       response "404", "book not found" do
-        schema OpenapiSchemas.ref("Error")
+        schema OpenapiSchemas.error("not_found")
         let(:serial_number) { "999999" }
 
         run_test! { expect(error).to include("code" => "not_found", "message" => "Book not found") }
@@ -143,14 +143,14 @@ RSpec.describe "Books", type: :request do
       end
 
       response "404", "book not found" do
-        schema OpenapiSchemas.ref("Error")
+        schema OpenapiSchemas.error("not_found")
         let(:serial_number) { "999999" }
 
         run_test! { expect(error["code"]).to eq("not_found") }
       end
 
       response "409", "book is currently borrowed" do
-        schema OpenapiSchemas.ref("Error")
+        schema OpenapiSchemas.error("book_currently_borrowed")
         before { create(:borrowing, book:) }
 
         run_test! do

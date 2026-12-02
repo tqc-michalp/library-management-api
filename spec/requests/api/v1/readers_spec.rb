@@ -27,7 +27,7 @@ RSpec.describe "Readers", type: :request do
       end
 
       response "400", "invalid pagination" do
-        schema OpenapiSchemas.ref("Error")
+        schema OpenapiSchemas.error("bad_request")
         let(:page) { 0 }
 
         run_test! { expect(error).to include("code" => "bad_request", "details" => { "param" => "page" }) }
@@ -51,14 +51,14 @@ RSpec.describe "Readers", type: :request do
       end
 
       response "400", "missing body" do
-        schema OpenapiSchemas.ref("Error")
+        schema OpenapiSchemas.error("bad_request")
         let(:reader) { {} }
 
         run_test! { expect(error["code"]).to eq("bad_request") }
       end
 
       response "422", "validation failed" do
-        schema OpenapiSchemas.ref("Error")
+        schema OpenapiSchemas.error("validation_failed")
         before { create(:reader, email: "anna@example.com") }
         let(:reader) { { card_number: "12x", name: "Anna Nowak", email: "ANNA@example.com" } }
 
@@ -96,7 +96,7 @@ RSpec.describe "Readers", type: :request do
       end
 
       response "404", "reader not found" do
-        schema OpenapiSchemas.ref("Error")
+        schema OpenapiSchemas.error("not_found")
         let(:card_number) { "999999" }
 
         run_test! { expect(error).to include("code" => "not_found", "message" => "Reader not found") }
