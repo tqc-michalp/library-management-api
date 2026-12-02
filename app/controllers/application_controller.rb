@@ -2,6 +2,8 @@
 #   { "error": { "code": "snake_case", "message": "...", "details": {} } }
 # Anything else propagates to JsonExceptionsApp (500 internal_error, reported via Rails.error).
 class ApplicationController < ActionController::API
+  include StrictParams
+
   # Unique indexes backing a uniqueness validation. Violating one means a concurrent request won the race after
   # validation passed, so it is reported exactly like the validation would have: 422 with the field.
   UNIQUE_INDEX_FIELDS = {

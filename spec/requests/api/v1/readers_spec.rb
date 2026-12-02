@@ -1,7 +1,7 @@
 require "swagger_helper"
 
 RSpec.describe "Readers", type: :request do
-  let(:error) { response.parsed_body.fetch("error") }
+  def error = response.parsed_body.fetch("error")
 
   path "/api/v1/readers" do
     get "List readers" do
@@ -114,6 +114,16 @@ RSpec.describe "Readers", type: :request do
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(error).to include("code" => "validation_failed", "details" => { "email" => [ "has already been taken" ] })
+    end
+
+    it "rejects non-string attributes and null bytes with 400" do
+      post "/api/v1/readers", params: { card_number: "000123", name: "Anna", email: [ "a@example.com" ] }, as: :json
+      expect(response).to have_http_status(:bad_request)
+      expect(error["details"]).to eq("param" => "email")
+
+      get "/api/v1/readers/00000%00"
+      expect(response).to have_http_status(:bad_request)
+      expect(error["details"]).to eq("param" => "card_number")
     end
   end
 end

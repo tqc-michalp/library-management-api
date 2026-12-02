@@ -1,7 +1,7 @@
 require "swagger_helper"
 
 RSpec.describe "Books", type: :request do
-  let(:error) { response.parsed_body.fetch("error") }
+  def error = response.parsed_body.fetch("error")
 
   path "/api/v1/books" do
     get "List books" do
@@ -212,6 +212,33 @@ RSpec.describe "Books", type: :request do
       expect(response).to have_http_status(:unprocessable_content)
       expect(error).to eq("code" => "validation_failed", "message" => "Validation failed",
                           "details" => { "serial_number" => [ "has already been taken" ] })
+    end
+
+    it "rejects non-string attributes instead of coercing or dropping them" do
+      [ { serial_number: 4217 }, { title: { "a" => 1 } }, { author: [ "x" ] }, { title: true } ].each do |attributes|
+        post "/api/v1/books", params: { serial_number: "004217", title: "Solaris", author: "Lem" }.merge(attributes), as: :json
+
+        expect(response).to have_http_status(:bad_request), attributes.inspect
+        expect(error).to include("code" => "bad_request", "details" => { "param" => attributes.keys.first.to_s })
+      end
+      expect(Book.count).to eq(0)
+    end
+
+    it "rejects null bytes in the body, query and path with 400 instead of reaching the database" do
+      post "/api/v1/books", params: { serial_number: "004217", title: "a\u0000b", author: "Lem" }, as: :json
+      expect(response).to have_http_status(:bad_request)
+      expect(error).to include("code" => "bad_request", "details" => { "param" => "title" })
+
+      post "/api/v1/books", params: { book: { serial_number: "004217", title: "a\u0000b", author: "Lem" } }, as: :json
+      expect(error).to include("code" => "bad_request", "details" => { "param" => "title" })
+
+      get "/api/v1/books?q=%00"
+      expect(response).to have_http_status(:bad_request)
+      expect(error["details"]).to eq("param" => "q")
+
+      get "/api/v1/books/%00"
+      expect(response).to have_http_status(:bad_request)
+      expect(error["details"]).to eq("param" => "serial_number")
     end
 
     it "accepts a body wrapped in the resource name" do

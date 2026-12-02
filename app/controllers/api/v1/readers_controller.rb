@@ -14,7 +14,7 @@ module Api
       end
 
       def create
-        reader = Reader.create!(params.expect(reader: [ :card_number, :name, :email ]))
+        reader = Reader.create!(expect_string_attributes(:reader, %i[card_number name email]))
         render json: { data: ReaderSerializer.new(reader) }, status: :created
       end
     end

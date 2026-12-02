@@ -3,7 +3,7 @@ module Api
     # POST /api/v1/books/:serial_number/borrow
     class BorrowingsController < ApplicationController
       def create
-        card_number = params.expect(:card_number)
+        card_number = string_param(:card_number, required: true)
         book = Book.find_by!(serial_number: params[:serial_number])
         reader = Reader.find_by!(card_number:)
 

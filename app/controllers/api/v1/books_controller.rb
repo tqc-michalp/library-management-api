@@ -16,7 +16,7 @@ module Api
       end
 
       def create
-        book = Book.create!(params.expect(book: [ :serial_number, :title, :author ]))
+        book = Book.create!(expect_string_attributes(:book, %i[serial_number title author]))
         render json: { data: BookSerializer.new(book) }, status: :created
       end
 
@@ -36,13 +36,6 @@ module Api
         end
         query = string_param(:q)
         query.present? ? books.search(query) : books
-      end
-
-      def string_param(name)
-        value = params[name]
-        return value if value.nil? || value.is_a?(String)
-
-        raise InvalidParameterError.new(name, "must be a string")
       end
     end
   end
