@@ -1,0 +1,8 @@
+Hello <%= @reader.name %>,
+
+"<%= @book.title %>" by <%= @book.author %> (serial number <%= @book.serial_number %>) is due today,
+<%= l(@due_date, format: :long) %>.
+
+Please return it to the library today.
+
+Library card: <%= @reader.card_number %>

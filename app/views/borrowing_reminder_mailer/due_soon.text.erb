@@ -1,0 +1,8 @@
+Hello <%= @reader.name %>,
+
+this is a reminder that "<%= @book.title %>" by <%= @book.author %> (serial number <%= @book.serial_number %>)
+is due on <%= l(@due_date, format: :long) %>, in <%= pluralize(@days_left, "day") %>.
+
+Please return it to the library by then.
+
+Library card: <%= @reader.card_number %>
