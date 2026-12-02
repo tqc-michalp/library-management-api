@@ -36,6 +36,11 @@ module LibraryManagementApi
     # Library operates in Poland: due dates and reminder days are computed in this zone.
     # Timestamps are still stored in UTC.
     config.time_zone = "Europe/Warsaw"
+
+    # Errors raised outside controllers (routing, request parsing, unexpected exceptions) are rendered
+    # in the same JSON envelope as domain errors. A malformed Content-Type header is a client error.
+    config.exceptions_app = ->(env) { JsonExceptionsApp.call(env) }
+    config.action_dispatch.rescue_responses["ActionDispatch::Http::MimeNegotiation::InvalidType"] = :bad_request
     # config.eager_load_paths << Rails.root.join("extras")
 
     # Only loads a smaller set of middleware suitable for API only apps.

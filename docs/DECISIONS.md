@@ -28,8 +28,11 @@ layer for its own sake. **Alternatives:** fat models (callbacks spread across ag
 
 ### 6. Typed domain errors and one error envelope
 `ApplicationError` subclasses declare HTTP `status` and a stable `code`; one place maps exceptions to
-`{ error: { code, message, details } }`. **Why:** consistent, machine-readable errors; controllers stay free of
-error branching. Unexpected exceptions are not rescued, so they surface as 500s and in error tracking.
+`{ error: { code, message, details } }`. Errors outside controllers (routing, request parsing, unexpected
+exceptions) go through `config.exceptions_app`, a plain Rack app rendering the same envelope — it must not re-parse
+a broken request. **Why:** consistent, machine-readable errors everywhere; controllers stay free of error branching.
+Unexpected exceptions are not rescued in controllers: clients get `500 internal_error` without internals, and the
+exception is logged and reported via `Rails.error` (subscribe an error tracker there; none is configured).
 
 ### 7. Plain Ruby serializers
 **Why:** a handful of small representations; explicit hashes are easy to read and to keep N+1-free.
