@@ -14,10 +14,6 @@ class ApplicationController < ActionController::API
     render_error :bad_request, "bad_request", "Malformed request body"
   end
 
-  rescue_from ActionDispatch::Http::MimeNegotiation::InvalidType do
-    render_error :bad_request, "bad_request", "Invalid Content-Type header"
-  end
-
   rescue_from ActiveRecord::RecordNotFound do |error|
     render_error :not_found, "not_found", "#{error.model || 'Resource'} not found"
   end

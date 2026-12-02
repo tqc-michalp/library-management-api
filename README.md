@@ -7,7 +7,7 @@ with email reminders before and on the due date. Rails 8.1 · Ruby 4.0 · Postgr
 
 ## Quick start
 
-Requires Docker only — no secrets or local Ruby needed.
+Requires Docker only (Engine 25+ with Compose v2.20+) — no secrets or local Ruby needed.
 
 ```sh
 docker compose up --build

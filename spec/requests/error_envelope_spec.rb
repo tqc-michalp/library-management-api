@@ -57,6 +57,7 @@ RSpec.describe "Error envelope" do
       post "/probe", params: "name=x", headers: { "CONTENT_TYPE" => "foo bar" }
 
       expect_envelope(:bad_request, "bad_request")
+      expect(error["message"]).to eq("Bad Request") # rendered by JsonExceptionsApp (config.action_dispatch.rescue_responses)
     end
 
     it "answers unexpected exceptions with 500 internal_error without leaking details" do
