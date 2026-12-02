@@ -15,6 +15,7 @@ a mismatch between docs and code is a bug, fixed in the same PR that introduced 
 | `docs/ARCHITECTURE.md` | Code structure, data model, invariants, concurrency, background jobs |
 | `docs/DECISIONS.md` | Why things are the way they are (short ADRs) |
 | `README.md` | Reviewer overview: quick start, summary, limitations, ideas |
+| `docs/audits/` | Dated audit reports: findings, measurements, recommendations. A snapshot, not authoritative for current behavior |
 
 `CLAUDE.md` only imports this file.
 
