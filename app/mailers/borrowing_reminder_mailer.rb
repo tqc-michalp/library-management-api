@@ -17,6 +17,8 @@ class BorrowingReminderMailer < ApplicationMailer
 
   private
 
+  def log_reference = "borrowing #{@borrowing.id}, card #{@reader.card_number}"
+
   def reminder(subject)
     return unless @borrowing.active? # returned after the reminder was queued: send nothing
 
