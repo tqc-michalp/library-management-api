@@ -11,7 +11,7 @@ module Api
       end
 
       def show
-        book = Book.preload(current_borrowing: :reader, borrowings: :reader).find_by!(serial_number: params[:serial_number])
+        book = Book.preload(borrowings: :reader).find_by!(serial_number: params[:serial_number])
         render json: { data: BookSerializer.new(book, history: true) }
       end
 
