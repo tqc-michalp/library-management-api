@@ -72,3 +72,26 @@ kept, only parametrized with `RAILS_ENV` / `BUNDLE_WITHOUT` build args for compo
 ### 14. RSpec + FactoryBot
 **Why:** expressive request specs for the contract; factories keep test data explicit. Tests run in random order
 with transactional isolation and frozen time where dates matter.
+
+### 15. OpenAPI generated from request specs (rswag), served with Swagger UI
+Request specs use the rswag DSL; responses are validated against shared schemas with additional properties
+forbidden, and `docs/openapi.yaml` (OpenAPI 3.1, for nullable `$ref`s) is generated from them. CI fails on a stale
+document. **Why:** the machine-readable contract cannot drift from tested behavior. Only `rswag-ui` runs in the app;
+the YAML is served by a one-line controller instead of `rswag-api`, which would expose every YAML/JSON file in
+`docs/`. `ostruct` is listed explicitly because `rswag-ui` needs it and Ruby 4.0 no longer ships it by default.
+**Alternatives:** hand-written OpenAPI (drifts), `committee` validation against a hand-written file (two sources).
+
+### 16. "One active borrowing per book" is not a model validation
+**Why:** `BorrowBook` checks under a row lock and answers `409 book_already_borrowed`; a model uniqueness validation
+would turn a lost race into a misleading `422 validation_failed`. The partial unique index is the backstop and its
+error is mapped to the same 409.
+
+### 17. Offset pagination with `page` / `per_page`
+**Why:** simplest to use and to read for a staff tool with a modest catalogue; `meta` gives totals for UIs.
+**Trade-off:** `COUNT(*)` per request and deep offsets get slower on large tables — keyset pagination is listed as
+an improvement.
+
+### 18. Unknown reader on borrow → 404
+`POST /books/:serial_number/borrow` answers `404 not_found` ("Reader not found") for an unknown `card_number`.
+**Why:** one consistent rule — referencing a record that does not exist is "not found", whatever the position of the
+key. **Alternative:** 422 (the body is semantically invalid); equally defensible, less uniform here.

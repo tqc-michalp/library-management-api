@@ -11,6 +11,7 @@ a mismatch between docs and code is a bug, fixed in the same PR that introduced 
 |---|---|
 | `AGENTS.md` | How to work: commands, conventions, definition of done |
 | `docs/API.md` | HTTP contract: endpoints, payloads, status codes, error codes. There is no UI, so this is also the consumer-facing (UX) contract — no separate UX doc. |
+| `docs/openapi.yaml` | Machine-readable form of the same contract. Generated from request specs — never edit by hand. |
 | `docs/ARCHITECTURE.md` | Code structure, data model, invariants, concurrency, background jobs |
 | `docs/DECISIONS.md` | Why things are the way they are (short ADRs) |
 | `README.md` | Reviewer overview: quick start, summary, limitations, ideas |
@@ -25,6 +26,8 @@ a mismatch between docs and code is a bug, fixed in the same PR that introduced 
 | Local setup | `bin/setup --skip-server` (needs PostgreSQL; configure via `PGHOST`/`PGPORT`/`PGUSER`/`PGPASSWORD`) |
 | Run locally | `bin/dev` (API) and `bin/jobs` (Solid Queue worker) |
 | Tests | `bin/rspec` |
+| Regenerate OpenAPI | `RAILS_ENV=test bin/rails rswag:specs:swaggerize` (commit `docs/openapi.yaml`) |
+| Demo data | `bin/rails db:seed` (idempotent; development only) |
 | Lint | `bin/rubocop` (`-a` to autocorrect) |
 | Security | `bin/brakeman --no-pager` and `bin/bundler-audit` |
 | Full local CI | `bin/ci` (same checks as GitHub Actions) |
@@ -32,12 +35,14 @@ a mismatch between docs and code is a bug, fixed in the same PR that introduced 
 ## Where code goes
 
 - `app/controllers/api/v1/` — HTTP only: params, status codes, rendering. No business rules.
+  Shared controller helpers (e.g. `Pagination`) live in `app/controllers/concerns/`.
 - `app/models/` — validations, associations, scopes; invariants are also enforced by DB constraints.
 - `app/operations/` — use cases spanning several records (e.g. borrow, return): transaction + locking.
 - `app/serializers/` — plain Ruby objects building response hashes.
 - `app/errors/` — typed domain errors (`ApplicationError` subclasses with `status` and `code`).
 - `app/jobs/`, `app/mailers/` — background work and reminder emails.
-- `spec/` mirrors `app/`; request specs in `spec/requests/`.
+- `spec/` mirrors `app/`. Endpoint specs live in `spec/requests/api/v1/` and use the rswag DSL with a response
+  `schema` (shared schemas in `spec/swagger_helper.rb`); behavior-only cases may use plain `it` blocks.
 
 ## Conventions
 
@@ -45,6 +50,8 @@ a mismatch between docs and code is a bug, fixed in the same PR that introduced 
 - Errors: raise a typed `ApplicationError` subclass (or let Active Record raise); never render error JSON
   ad hoc. `ApplicationController` maps exceptions to the envelope defined in `docs/API.md`.
 - Time: app time zone is `Europe/Warsaw`; use `Time.current` / `Date.current`, never `Time.now`.
+- Migrations: reversible; pair every invariant with a DB constraint. Development has two databases
+  (primary + Solid Queue `queue`), so roll back with `bin/rails db:rollback:primary`.
 - New gems, layers or abstractions need a reason recorded in `docs/DECISIONS.md`.
 - Never commit secrets, `.env*`, `config/*.key`, or anything outside the project's scope.
 - Branches: one focused branch per PR off up-to-date `main`.
@@ -53,7 +60,8 @@ a mismatch between docs and code is a bug, fixed in the same PR that introduced 
 
 ## Definition of done
 
-1. Behavior covered by specs (request specs for every endpoint incl. error paths; model specs for invariants).
+1. Behavior covered by specs (request specs for every endpoint incl. error paths; model specs for invariants,
+   including the database constraint with validations bypassed). Endpoint changes regenerate `docs/openapi.yaml`.
 2. `bin/ci` passes locally; GitHub Actions is green.
 3. Docs updated in the same PR when behavior, contract or structure changes.
 4. For changes touching runtime setup: `docker compose up --build` verified with a curl smoke test.
