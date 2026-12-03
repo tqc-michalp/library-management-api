@@ -10,13 +10,4 @@ CI.run do
 
   step "Tests: RSpec", "bin/rspec"
   step "Docs: OpenAPI up to date", "RAILS_ENV=test bin/rails rswag:specs:swaggerize && git diff --exit-code docs/openapi.yaml"
-
-
-  # Optional: set a green GitHub commit status to unblock PR merge.
-  # Requires the `gh` CLI and `gh extension install basecamp/gh-signoff`.
-  # if success?
-  #   step "Signoff: All systems go. Ready for merge and deploy.", "gh signoff"
-  # else
-  #   failure "Signoff: CI failed. Do not merge or deploy.", "Fix the issues and try again."
-  # end
 end
