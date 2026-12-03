@@ -60,7 +60,8 @@ Templates are browsable at http://localhost:3000/rails/mailers/borrowing_reminde
 
 ## Key design decisions
 
-Details and alternatives: [`docs/DECISIONS.md`](docs/DECISIONS.md); structure: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+Details and alternatives: [`docs/DECISIONS.md`](docs/DECISIONS.md); structure: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md);
+post-implementation audit: [`docs/audits/2026-12-02-architecture-audit.md`](docs/audits/2026-12-02-architecture-audit.md) (in Polish).
 
 - **Natural keys:** six-digit `serial_number` / `card_number` stored as strings (leading zeros), used in URLs.
 - **Invariants enforced twice:** model validations for friendly errors, PostgreSQL constraints for truth —
