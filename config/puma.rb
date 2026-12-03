@@ -17,8 +17,8 @@ workers Integer(ENV.fetch("WEB_CONCURRENCY") { ENV["RAILS_ENV"] == "production" 
 # localhost in development unless BINDING is set (compose sets 0.0.0.0 and publishes the port on 127.0.0.1 only).
 port Integer(ENV.fetch("PORT", 3000))
 
-# The largest valid request (a reader whose 255-character name and email are sent as escaped surrogate pairs) is
-# under 7 KB. Larger bodies are refused with 413 before Rails reads or parses them.
+# The largest valid request (a reader whose 255-character name is sent as escaped surrogate pairs) is about 3.4 KB,
+# and under 7 KB even with every field \u-escaped. Larger bodies are refused with 413 before Rails reads them.
 http_content_length_limit Integer(ENV.fetch("PUMA_HTTP_CONTENT_LENGTH_LIMIT", 64 * 1024))
 
 # On SIGTERM Puma stops accepting connections and lets in-flight requests finish (by default it waits forever). After
