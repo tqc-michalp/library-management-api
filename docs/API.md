@@ -55,6 +55,7 @@ Every error uses one envelope; `details` is always present (possibly `{}`):
 
 A known method on a path that does not support it is an unknown route (`404 not_found`). Any other HTTP error raised
 by the framework or the web server (Puma) uses the same envelope with a status-derived code (e.g. `503 service_unavailable`).
+In the production image Thruster, the proxy in front of Puma, answers a malformed request line itself (plain-text `400`).
 
 ## Representations
 
