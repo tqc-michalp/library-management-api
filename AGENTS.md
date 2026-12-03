@@ -41,7 +41,8 @@ a mismatch between docs and code is a bug, fixed in the same PR that introduced 
   Shared controller helpers (e.g. `Pagination`) live in `app/controllers/concerns/`.
 - `app/models/` — validations, associations, scopes; invariants are also enforced by DB constraints.
 - `app/operations/` — use cases spanning several records (e.g. borrow, return): transaction + locking.
-- `app/serializers/` — plain Ruby objects building response hashes.
+- `app/serializers/` — plain Ruby objects mapping records to response hashes; derived values (status, overdue, …)
+  belong to the model.
 - `app/errors/` — typed domain errors (`ApplicationError` subclasses with `status` and `code`).
 - `app/jobs/`, `app/mailers/` — background work and reminder emails.
 - `spec/` mirrors `app/`. Endpoint specs live in `spec/requests/api/v1/` and use the rswag DSL with a response

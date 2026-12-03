@@ -103,6 +103,42 @@ RSpec.describe Book do
     end
   end
 
+  describe "#history" do
+    it "lists every borrowing newest first, the later id first on equal times" do
+      book = create(:book)
+      at = 2.months.ago
+      oldest = create(:borrowing, :returned, book:, borrowed_at: at)
+      tie_first = create(:borrowing, :returned, book:, borrowed_at: at + 10.days)
+      tie_second = create(:borrowing, :returned, book:, borrowed_at: at + 10.days)
+      newest = create(:borrowing, book:)
+
+      expect(book.history).to eq([ newest, tie_second, tie_first, oldest ])
+    end
+  end
+
+  describe "#active_borrowing and #status" do
+    it "are the active borrowing and borrowed while one exists" do
+      book = create(:book)
+      create(:borrowing, :returned, book:, borrowed_at: 1.month.ago)
+      active = create(:borrowing, book:)
+
+      expect(described_class.find(book.id)).to have_attributes(active_borrowing: active, status: "borrowed")
+    end
+
+    it "are nil and available without an active borrowing" do
+      book = create(:borrowing, :returned).book
+
+      expect(described_class.find(book.id)).to have_attributes(active_borrowing: nil, status: "available")
+    end
+
+    it "take the active borrowing from a loaded history without another query" do
+      active = create(:borrowing)
+      book = described_class.preload(:history).find(active.book_id)
+
+      expect(count_queries { expect(book.active_borrowing).to eq(active) }).to eq(0)
+    end
+  end
+
   describe "#destroy_unless_borrowed!" do
     it "deletes the book together with its borrowing history" do
       book = create(:book)
