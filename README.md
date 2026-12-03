@@ -95,7 +95,9 @@ post-implementation audit: [`docs/audits/2026-12-02-architecture-audit.md`](docs
 - Deleting a book deletes its borrowing history; readers cannot be edited or deleted; no renewals or loan limits.
 - Reminders are at-most-once. A failed enqueue releases its claim and is retried by the next hourly run, but a
   process crash between claim and enqueue loses that reminder, and Action Mailer's delivery job does not retry a
-  failed delivery (a real SMTP setup would add `retry_on` for transient errors). No overdue notices.
+  failed delivery (a real SMTP setup would add `retry_on` for transient errors). No overdue notices. Each reminder is
+  claimed and enqueued on its own (ADR 10), so a run with ~2,100 due loans takes ~1.2 s; the batch query is 3.5 ms
+  (ADR 32).
 - Emails are never actually sent; production SMTP and deployment are not configured.
 - Offset pagination counts rows per request. Search terms shorter than three characters cannot use the trigram indexes
   and scan the table (ADR 25). Single library time zone.
