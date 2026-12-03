@@ -427,5 +427,6 @@ After `up` there is one `<project>-app` image, and a code change recreates both 
 name (the directory name, or `-p`), the same scoping its default `<project>-<service>` names have. `pull_policy: never`
 makes compose build a missing image instead of first trying to pull it from Docker Hub.
 **Cost:** the layers of the two old images were mostly shared through the build cache, so the gain is one build per
-`up --build` and one image to inspect, not 437 MB of disk. `docker compose run jobs …` before any `up` fails (no image
-yet) instead of building.
+`up --build` and one image to inspect, not 437 MB of disk. `docker compose run jobs …` before any `up` still works: it
+builds the image through `jobs`' dependency on `web`. Needs Docker Compose 2.6.1 or newer for the `COMPOSE_PROJECT_NAME`
+interpolation; the healthcheck's `start_interval` already requires a newer one.
