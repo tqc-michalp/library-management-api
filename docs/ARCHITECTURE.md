@@ -27,7 +27,8 @@ HTTP ─▶ controllers/api/v1 ─▶ operations (multi-record use cases) ─▶
   a plain Rack endpoint rendering the same envelope (`500 internal_error` without details). Unhandled exceptions are
   reported through `Rails.error`, the hook for an error-tracking service (none is configured). Requests Puma rejects
   before Rails sees them (unknown HTTP method → 501, malformed request → 400) get the same envelope from
-  `JsonExceptionsApp.response` via Puma's `lowlevel_error_handler` in `config/puma.rb`, never a backtrace.
+  `JsonExceptionsApp.response` via Puma's `lowlevel_error_handler` in `config/puma.rb`, never a backtrace. In the
+  production image Thruster sits in front of Puma and answers a malformed request line itself (plain-text 400).
 
 ## Data model
 
