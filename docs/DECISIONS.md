@@ -217,3 +217,6 @@ collation, so API output is unchanged; still, development and CI should use the 
 PostgreSQL.
 **Cost:** the image grows from 304 to 477 MB. A volume created by PostgreSQL 18 is not upgraded — 19 initializes an
 empty cluster beside the old data, which the demo seeds again; `docker compose down -v` removes the stale data.
+**Alternatives:** `postgres:19-alpine` initialized with `--locale-provider=icu` (sorts like glibc, 312 MB) — rejected:
+production PostgreSQL typically uses the libc provider on glibc, so development and CI would collate through a
+different library than production.
