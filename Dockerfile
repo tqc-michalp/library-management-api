@@ -15,9 +15,9 @@ WORKDIR /rails
 ARG RAILS_ENV=production
 ARG BUNDLE_WITHOUT=development
 
-# Install base packages
+# Install base packages (tzdata: TZInfo reads the system zoneinfo, there is no tzinfo-data gem; ADR 27)
 RUN apt-get update -qq && \
-    apt-get install --no-install-recommends -y curl libjemalloc2 postgresql-client && \
+    apt-get install --no-install-recommends -y curl libjemalloc2 postgresql-client tzdata && \
     ln -s /usr/lib/$(uname -m)-linux-gnu/libjemalloc.so.2 /usr/local/lib/libjemalloc.so && \
     rm -rf /var/lib/apt/lists /var/cache/apt/archives
 
