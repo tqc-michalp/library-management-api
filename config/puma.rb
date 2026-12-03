@@ -40,3 +40,8 @@ plugin :solid_queue if ENV["SOLID_QUEUE_IN_PUMA"]
 # Specify the PID file. Defaults to tmp/pids/server.pid in development.
 # In other environments, only set the PID file if requested.
 pidfile ENV["PIDFILE"] if ENV["PIDFILE"]
+
+# Requests Puma rejects before they reach Rails (an unknown HTTP method → 501, a malformed request → 400) and errors
+# escaping the app get the same JSON envelope as every other error (docs/API.md) instead of Puma's plain-text page
+# with a backtrace. Puma logs the error itself; the app is loaded by the time a request arrives.
+lowlevel_error_handler { |_error, _env, status| JsonExceptionsApp.response(status) }
