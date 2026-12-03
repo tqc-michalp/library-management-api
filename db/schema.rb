@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_221805) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_142744) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -43,6 +43,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_221805) do
     t.index ["book_id"], name: "index_borrowings_on_book_id"
     t.index ["book_id"], name: "index_borrowings_on_book_id_active", unique: true, where: "(returned_at IS NULL)"
     t.index ["due_at"], name: "index_borrowings_on_due_at_active", where: "(returned_at IS NULL)"
+    t.index ["reader_id", "due_at"], name: "index_borrowings_on_reader_id_active", where: "(returned_at IS NULL)"
     t.index ["reader_id"], name: "index_borrowings_on_reader_id"
     t.check_constraint "due_at > borrowed_at", name: "borrowings_due_after_borrowed"
     t.check_constraint "returned_at IS NULL OR returned_at >= borrowed_at", name: "borrowings_returned_not_before_borrowed"
