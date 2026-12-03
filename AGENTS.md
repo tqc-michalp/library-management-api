@@ -33,7 +33,7 @@ a mismatch between docs and code is a bug, fixed in the same PR that introduced 
 | Send reminders now | `bin/rails reminders:send` (emails: `tmp/mails`, logs; previews at `/rails/mailers`) |
 | Lint | `bin/rubocop` (`-a` to autocorrect) |
 | Security | `bin/brakeman --no-pager` and `bin/bundler-audit check --update` (refreshes the advisory database first) |
-| Full local CI | `bin/ci` (same checks as GitHub Actions; needs network: the gem audit refreshes its advisory database) |
+| Full local CI | `bin/ci` after `bin/setup` (same checks as GitHub Actions; needs network: the gem audit refreshes its advisory database) |
 
 ## Where code goes
 
