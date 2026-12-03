@@ -191,24 +191,27 @@ is one enforced semantics that does not wait for a future Ruby to freeze literal
 `RUBYOPT=--enable=frozen-string-literal` (also applies to gems, which may still mutate literals, and depends on the
 environment rather than the code).
 
-### 27. Toolchain: one Ruby version, three lockfile platforms, PostgreSQL 19 on Debian
-- **Ruby:** `.ruby-version` is the single source. The Gemfile reads it (`ruby file: ".ruby-version"`, so the lockfile
-  records `RUBY VERSION` and Bundler refuses another Ruby) and CI's `setup-ruby` reads it. A Dockerfile cannot read a
-  file in `FROM`, so its `RUBY_VERSION` default repeats the version; the build copies `.ruby-version` and its
-  `bundle install` fails if the two differ. `tzinfo-data` is gone: it was only installed on Windows and JRuby; Linux and
-  macOS use the system zoneinfo (TZInfo reports `ZoneinfoDataSource`).
-- **Lockfile platforms:** `x86_64-linux` (CI, Linux hosts, Docker on Intel), `aarch64-linux` (Docker Desktop on Apple
-  Silicon builds `linux/arm64`, and the image installs with `BUNDLE_DEPLOYMENT=1`, which refuses a platform missing from
-  the lock) and `arm64-darwin` (native development on Apple Silicon). Every native gem (nokogiri, pg, prism, thruster)
-  resolves to a precompiled build on all three. Removed: the `-gnu`/`-musl` duplicates and 32-bit `arm` (no target)
-  and `ruby` (it locks source variants and `mini_portile2` that none of the targets installs). Not added:
-  `x86_64-darwin` — Intel Macs run the Docker setup as `linux/amd64`, a plain `bundle install` (as `bin/setup` runs it)
-  adds the local platform by itself, and locking it would bring the source variants back. Lockfile: 20 803 → 19 165 bytes.
-- **PostgreSQL 19 on Debian** (`postgres:19-trixie`) in compose and CI instead of 18 on Alpine. The volume layout is
-  unchanged (`/var/lib/postgresql`, versioned `PGDATA`), `citext` and `pg_trgm` are available, and migrating from
-  scratch dumps an identical `db/schema.rb`. Debian over Alpine: glibc collates text linguistically, while musl compares
-  bytes despite the `en_US.utf8` label (on Alpine `'a' < 'B'` is false and Polish names sort as
-  `Zofia lis ćma Łukasz żaba`). No endpoint sorts by text today, but development and CI should use the collation of a
-  typical production PostgreSQL. **Cost:** the image grows from 304 to 477 MB. A volume created by PostgreSQL 18 is not
-  upgraded — 19 initializes an empty cluster beside the old data, which the demo seeds again; `docker compose down -v`
-  removes the stale data.
+### 27. `.ruby-version` is the single source of the Ruby version
+The Gemfile reads it (`ruby file: ".ruby-version"`, so the lockfile records `RUBY VERSION` and Bundler refuses another
+Ruby) and CI's `setup-ruby` reads it. A Dockerfile cannot read a file in `FROM`, so its `RUBY_VERSION` default repeats
+the version; the build copies `.ruby-version` and its `bundle install` fails if the two differ. `tzinfo-data` is gone:
+it was only installed on Windows and JRuby; Linux and macOS use the system zoneinfo (TZInfo reports
+`ZoneinfoDataSource`).
+
+### 28. Lockfile platforms: `x86_64-linux`, `aarch64-linux`, `arm64-darwin`
+`x86_64-linux` (CI, Linux hosts, Docker on Intel), `aarch64-linux` (Docker Desktop on Apple Silicon builds
+`linux/arm64`, and the image installs with `BUNDLE_DEPLOYMENT=1`, which refuses a platform missing from the lock) and
+`arm64-darwin` (native development on Apple Silicon). Every native gem (nokogiri, pg, prism, thruster) resolves to a
+precompiled build on all three. Removed: the `-gnu`/`-musl` duplicates and 32-bit `arm` (no target) and `ruby` (it
+locks source variants and `mini_portile2` that none of the targets installs). Not added: `x86_64-darwin` — Intel Macs
+run the Docker setup as `linux/amd64`, a plain `bundle install` (as `bin/setup` runs it) adds the local platform by
+itself, and locking it would bring the source variants back. Lockfile: 20 803 → 19 165 bytes.
+
+### 29. PostgreSQL 19 on Debian
+`postgres:19-trixie` in compose and CI instead of 18 on Alpine. The volume layout is unchanged (`/var/lib/postgresql`,
+versioned `PGDATA`), `citext` and `pg_trgm` are available, and migrating from scratch dumps an identical
+`db/schema.rb`. Debian over Alpine: glibc collates text linguistically, while musl compares bytes despite the
+`en_US.utf8` label (on Alpine `'a' < 'B'` is false and Polish names sort as `Zofia lis ćma Łukasz żaba`). No endpoint
+sorts by text today, but development and CI should use the collation of a typical production PostgreSQL.
+**Cost:** the image grows from 304 to 477 MB. A volume created by PostgreSQL 18 is not upgraded — 19 initializes an
+empty cluster beside the old data, which the demo seeds again; `docker compose down -v` removes the stale data.
