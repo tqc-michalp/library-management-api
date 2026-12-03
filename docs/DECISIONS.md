@@ -196,7 +196,7 @@ The Gemfile reads it (`ruby file: ".ruby-version"`, so the lockfile records `RUB
 Ruby) and CI's `setup-ruby` reads it. A Dockerfile cannot read a file in `FROM`, so its `RUBY_VERSION` default repeats
 the version; the build copies `.ruby-version` and its `bundle install` fails if the two differ. `tzinfo-data` is gone:
 it was only installed on Windows and JRuby; Linux and macOS use the system zoneinfo (TZInfo reports
-`ZoneinfoDataSource`).
+`ZoneinfoDataSource`), and the Dockerfile installs `tzdata` explicitly instead of relying on the base image.
 
 ### 28. Lockfile platforms: `x86_64-linux`, `aarch64-linux`, `arm64-darwin`
 `x86_64-linux` (CI, Linux hosts, Docker on Intel), `aarch64-linux` (Docker Desktop on Apple Silicon builds
