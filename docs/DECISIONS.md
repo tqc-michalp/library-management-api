@@ -370,14 +370,17 @@ Results in i/s ± standard deviation:
 | Book with 50 loans | 3,066 ± 64 | 3,620 ± 69 (+18%) | 618 ± 16 | 642 ± 17 (+4%) |
 | Book with 2,000 loans | 75.1 ± 2 | 89.3 ± 2 (+19%) | 25.1 ± 0 | 26.2 ± 1 (+4%) |
 
+The render gain depends on payload and machine: an independent rerun measured +7–11% for the list and +24–26% for a
+book with 51 loans, so it ranges from ~4 to ~26%. The per-request gain stays ~4% in both runs.
+
 - **Raw generation:** a fully plain hash (the parsed body) generates faster with the json gem than with Oj, and every
   variant gives the same bytes:
   - list: 64,173 ± 2,760 vs 58,921 ± 2,158 i/s,
   - 50 loans: 97,712 ± 5,743 vs 89,164 ± 3,258,
   - 2,000 loans: 2,663 ± 30 vs 2,342 ± 22.
 
-  Oj's render gain therefore comes from its Rails encoder skipping ActiveSupport's `as_json` walk, not from writing JSON.
-  It also halves allocations, from 76,000 to 40,000 objects for the 2,000-loan history.
+  Oj's render gain therefore comes from its Rails encoder skipping ActiveSupport's `as_json` walk, not from writing
+  JSON. It also halves allocations, from 76,000 to 40,000 objects for the 2,000-loan history.
 - **`Oj.mimic_JSON` alone** changes nothing: render 4,602 / 3,078 / 75.6 i/s. ActiveSupport 8.1 encodes through
   `JSON::Coder`, not `JSON.generate`.
 - **End to end:** ~4% per request, about 1.5 standard deviations. Loading records and counting dominate requests.
@@ -386,8 +389,8 @@ Results in i/s ± standard deviation:
   response bytes. Making it match needs global escape settings on top. Times, dates, `nil`, big integers,
   `BigDecimal` and `NaN` encode the same in both.
 
-**Decision:** a ~4% gain does not pay for a native extension, a global patch of ActiveSupport's encoder and an
-escaping difference to configure around.
+**Decision:** a ~4% gain per request does not pay for a native extension, a global patch of ActiveSupport's encoder
+and an escaping difference to configure around.
 **Revisit** when responses grow to megabytes and rendering dominates requests, with Oj's escaping configured to match.
 
 ### 35. dry-rb not adopted

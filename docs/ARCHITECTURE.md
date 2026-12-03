@@ -20,8 +20,8 @@ HTTP ─▶ controllers/api/v1 ─▶ operations (multi-record use cases) ─▶
   (`Book#destroy_unless_borrowed!`) and derived domain values: `Book#status`, `Book#active_borrowing`, `Book#history`
   (newest first), `Borrowing#overdue?`.
 - **Serializers** (`app/serializers`) are plain Ruby objects mapping records to the hashes defined in `docs/API.md`;
-  they compute no rules of their own (ADR 33). Controllers preload what they need, so list and detail endpoints run a constant number of queries
-  (asserted in request specs).
+  they compute no rules of their own (ADR 33). Controllers preload what they need, so list and detail endpoints run a
+  constant number of queries (asserted in request specs).
 - **Errors**: domain failures raise `ApplicationError` subclasses (`status` + `code`);
   `ApplicationController` maps them and Active Record/param errors to the envelope in `docs/API.md`.
   Everything else (unknown routes, unexpected exceptions) reaches `config.exceptions_app` = `JsonExceptionsApp`,
