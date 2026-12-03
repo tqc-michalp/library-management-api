@@ -228,15 +228,17 @@ Adapted from the owner's production Puma setup, keeping only what differs from P
 - **Database pools** are derived in `config/database.yml` from `RAILS_MAX_THREADS` and `JOB_THREADS` (Solid Queue
   worker threads, `config/queue.yml`); the queue pool adds the two connections Solid Queue uses for polling and
   heartbeats. Before, `RAILS_MAX_THREADS` had two defaults (3 threads, a pool of 5), and setting it to 3 left Solid Queue
-  short of connections. `bin/jobs-check` (CI) runs `bin/jobs check` and also fails on its pool warning.
+  short of connections. `bin/jobs-check` runs `bin/jobs check` and also fails on its pool warning; `bin/ci` and GitHub
+  Actions both run it on the development configuration (the test environment has no queue database and fixed pools).
 - **Request bodies over 64 KB are refused** by Puma before Rails reads them. The largest valid request — a reader whose
-  255-character name is sent as escaped surrogate pairs — is 3 353 bytes. Puma 8.1 hard-codes the 413 body
+  255-character name is sent as escaped surrogate pairs — is about 3.4 KB, and under 7 KB even with every field
+  `\u`-escaped. Puma 8.1 hard-codes the 413 body
   (`Payload Too Large`) instead of calling `lowlevel_error_handler`, so this answer is plain text (`docs/API.md`).
 - **Shutdown:** on SIGTERM Puma drains in-flight requests; after 8 s it aborts the rest and logs every thread's backtrace.
-  Measured with a borrow blocked on a row lock and `docker stop` (10 s grace): before, Docker killed the server
-  at 10 s (exit 137), the client's connection was dropped and nothing was logged; now the client gets
-  `500 internal_error` after 8 s, the stuck thread is logged and the container exits at 9.9 s (exit 143). A request that
-  finishes in time is still answered (201 after 3.6 s). Deployments with a longer stop grace period can raise
+  Measured with a borrow blocked on a row lock and `docker stop` (SIGKILL 10 s after SIGTERM), times from SIGTERM:
+  before, Docker killed the server at 10 s (exit 137), the client's connection was dropped and nothing was logged; now
+  the client gets `500 internal_error` at ~8.0 s, the stuck thread is logged and the container exits at ~8.4 s
+  (exit 143), ~1.6 s before SIGKILL. A request that finishes in time is still answered (201). Deployments with a longer stop grace period can raise
   `PUMA_FORCE_SHUTDOWN_AFTER`.
 
 **Not copied:** explicit `first_data_timeout`, `persistent_timeout` and `worker_shutdown_timeout` (Puma 8's defaults
@@ -251,7 +253,9 @@ The owner's other Rails project was reviewed for engineering practices (not prod
 where they measurably help a project of this size:
 - **Bug-finding cops on top of the omakase style:** omakase loads rubocop-performance and rubocop-rails but disables
   their cops and the `Lint` department. `Lint`, `Performance`, `Rails` and `rubocop-rspec` (the one new dev gem) are now
-  enabled with `NewCops: enable`. Lint found nothing. Of the other 20 findings, 18 were fixed (`params.expect`, explicit
+  enabled with `NewCops: enable`, so a `bundle update` of RuboCop or a plugin can bring new cops that fail CI; the
+  lockfile pins them, so that happens only on a deliberate update, which then fixes or configures the new findings.
+  Lint found nothing. Of the other 20 findings, 18 were fixed (`params.expect`, explicit
   `dependent: nil` on scoped views, precise validator stubs instead of `allow_any_instance_of`, unreferenced `let!`)
   and 2 suppressed beside the code with a reason (the atomic reminder claims, ADR 10). Size metrics and i18n are off.
   `RSpec/Focus` is the reason for the plugin: `spec_helper.rb` runs only focused examples when any exist, so a committed

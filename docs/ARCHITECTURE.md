@@ -29,7 +29,7 @@ HTTP ─▶ controllers/api/v1 ─▶ operations (multi-record use cases) ─▶
   before Rails sees them (unknown HTTP method → 501, malformed request → 400) get the same envelope from
   `JsonExceptionsApp.response` via Puma's `lowlevel_error_handler` in `config/puma.rb`, never a backtrace. Two
   answers stay plain text: a body over the 64 KB limit (Puma hard-codes its 413) and, in the production image, a
-  malformed request line, which Thruster in front of Puma answers itself (400).
+  malformed request (request line, header or `Content-Length`), which Thruster in front of Puma answers itself (400).
 
 ## Data model
 
@@ -106,8 +106,8 @@ due today) so every feature is demonstrable on a fresh database.
 target) Thruster listens on port 80 and proxies to Puma on `PORT` (3000), which forks `WEB_CONCURRENCY` workers
 (default 2) of `RAILS_MAX_THREADS` threads (default 3). Database pools are sized from the same numbers in
 `config/database.yml`: primary = max(web threads, `JOB_THREADS`), queue = max(web threads, `JOB_THREADS` + 2), per
-process — so production web needs `WEB_CONCURRENCY` × pool connections per database. `bin/jobs check` (CI) fails if
-Solid Queue's configuration or pool is invalid. Request bodies over 64 KB are refused (413). On SIGTERM Puma finishes
+process — so production web needs `WEB_CONCURRENCY` × pool connections per database. `bin/jobs-check` (`bin/ci` and
+GitHub Actions, both on the development configuration) fails if Solid Queue's configuration or pool is invalid. Request bodies over 64 KB are refused (413). On SIGTERM Puma finishes
 in-flight requests; after 8 s it aborts the rest with `500 internal_error` and logs thread backtraces, inside Docker's
 10-second stop timeout. Thruster keeps listening while Puma drains, so new requests then get `502`.
 
