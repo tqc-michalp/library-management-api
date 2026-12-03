@@ -11,7 +11,7 @@ module Api
       end
 
       def show
-        reader = Reader.preload(active_borrowings: :book).find_by!(card_number: params[:card_number])
+        reader = Reader.preload(active_borrowings: :book).find_by!(card_number: params.expect(:card_number))
         render json: { data: ReaderSerializer.new(reader, active_borrowings: true) }
       end
 

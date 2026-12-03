@@ -4,7 +4,8 @@ class Reader < ApplicationRecord
   CARD_NUMBER_FORMAT = /\A\d{6}\z/
 
   has_many :borrowings, dependent: :restrict_with_exception
-  has_many :active_borrowings, -> { active.order(:due_at) }, class_name: "Borrowing", inverse_of: :reader
+  # A scoped view of `borrowings`, which owns deletion.
+  has_many :active_borrowings, -> { active.order(:due_at) }, class_name: "Borrowing", inverse_of: :reader, dependent: nil
 
   normalizes :name, with: NORMALIZE_TEXT
   normalizes :email, with: ->(value) { value.strip.downcase }

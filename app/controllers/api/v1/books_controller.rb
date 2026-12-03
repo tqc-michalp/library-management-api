@@ -13,7 +13,7 @@ module Api
       end
 
       def show
-        book = Book.preload(borrowings: :reader).find_by!(serial_number: params[:serial_number])
+        book = Book.preload(borrowings: :reader).find_by!(serial_number: params.expect(:serial_number))
         render json: { data: BookSerializer.new(book, history: true) }
       end
 
@@ -23,7 +23,7 @@ module Api
       end
 
       def destroy
-        Book.find_by!(serial_number: params[:serial_number]).destroy_unless_borrowed!
+        Book.find_by!(serial_number: params.expect(:serial_number)).destroy_unless_borrowed!
         head :no_content
       end
 

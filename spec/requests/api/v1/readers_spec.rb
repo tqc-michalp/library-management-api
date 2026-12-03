@@ -62,6 +62,7 @@ RSpec.describe "Readers", type: :request do
       response "422", "validation failed" do
         schema OpenapiSchemas.error("validation_failed")
         before { create(:reader, email: "anna@example.com") }
+
         let(:reader) { { card_number: "12x", name: "Anna Nowak", email: "ANNA@example.com" } }
 
         run_test! do
@@ -110,7 +111,8 @@ RSpec.describe "Readers", type: :request do
     it "reports a lost uniqueness race on email like the validation would (422, not 409)" do
       create(:reader, email: "anna@example.com")
       # Simulates a concurrent insert committed after this request's uniqueness validation passed.
-      allow_any_instance_of(ActiveRecord::Validations::UniquenessValidator).to receive(:validate_each)
+      allow(Reader.validators_on(:email).grep(ActiveRecord::Validations::UniquenessValidator).sole)
+        .to receive(:validate_each)
 
       post "/api/v1/readers", params: { card_number: "000123", name: "Anna", email: "ANNA@example.com" }, as: :json
 

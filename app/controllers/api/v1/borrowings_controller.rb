@@ -6,7 +6,7 @@ module Api
     class BorrowingsController < ApplicationController
       def create
         card_number = string_param(:card_number, required: true)
-        book = Book.find_by!(serial_number: params[:serial_number])
+        book = Book.find_by!(serial_number: params.expect(:serial_number))
         reader = Reader.find_by!(card_number:)
 
         borrowing = BorrowBook.call(book:, reader:)
