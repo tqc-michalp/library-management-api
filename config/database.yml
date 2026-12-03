@@ -12,13 +12,17 @@
 # Configure Using Gemfile
 # gem "pg"
 #
+# Pool sizes follow the thread counts (ADR 30). A process holds at most one connection per database per thread: Puma
+# runs RAILS_MAX_THREADS threads (config/puma.rb), a Solid Queue worker JOB_THREADS (config/queue.yml), and Solid Queue
+# needs two more queue connections for polling and heartbeats. Pools are per process, so with Puma workers the server
+# must accept WEB_CONCURRENCY times these numbers.
+<% web_threads = Integer(ENV.fetch("RAILS_MAX_THREADS", 3)) %>
+<% job_threads = Integer(ENV.fetch("JOB_THREADS", 3)) %>
+<% queue_connections = [ web_threads, job_threads + 2 ].max %>
 default: &default
   adapter: postgresql
   encoding: unicode
-  # For details on connection pooling, see Rails configuration guide
-  # https://guides.rubyonrails.org/configuring.html#database-pooling
-  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
-
+  max_connections: <%= [ web_threads, job_threads ].max %>
 
 # Connection settings (host, user, password, port) come from the standard libpq
 # environment variables PGHOST, PGUSER, PGPASSWORD, PGPORT (see compose.yaml).
@@ -29,6 +33,7 @@ development:
   queue:
     <<: *primary_development
     database: library_management_api_development_queue
+    max_connections: <%= queue_connections %>
     migrations_paths: db/queue_migrate
 
 # Warning: The database defined as "test" will be erased and
@@ -37,6 +42,7 @@ development:
 test:
   <<: *default
   database: library_management_api_test
+  max_connections: 5 # concurrency specs race four threads next to the main one
 
 # As with config/credentials.yml, you never want to store sensitive information,
 # like your database password, in your source code. If your source code is
@@ -73,4 +79,5 @@ production:
   queue:
     <<: *primary_production
     database: library_management_api_production_queue
+    max_connections: <%= queue_connections %>
     migrations_paths: db/queue_migrate
