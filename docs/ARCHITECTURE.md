@@ -93,7 +93,7 @@ recurring task (hourly 08–20 Warsaw) ─▶ SendDueDateRemindersJob ─▶ cla
 
 ## Runtime
 
-`compose.yaml` runs `db` (PostgreSQL 18), `web` (Puma on :3000; prepares databases and seeds on first boot)
+`compose.yaml` runs `db` (PostgreSQL 19), `web` (Puma on :3000; prepares databases and seeds on first boot)
 and `jobs` (Solid Queue worker, started once `web` is healthy). Solid Queue uses its own `queue` database; production
 needs only these two (primary + `queue`; no Action Cable, no cache store — ADR 23).
 `db/seeds.rb` (development only) is idempotent and creates borrowings relative to the current date (history, overdue, due in 3 days,
