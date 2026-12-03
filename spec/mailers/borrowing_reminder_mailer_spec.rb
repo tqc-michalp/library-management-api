@@ -20,9 +20,7 @@ RSpec.describe BorrowingReminderMailer do
       expect(mail[:to].to_s).to eq("Anna Nowak <anna@example.com>")
       expect(mail[:from].to_s).to eq("City Library <library@example.com>")
       expect(mail.subject).to eq('Reminder: "Solaris" is due on December 5, 2026')
-      bodies(mail).each do |body|
-        expect(body).to include("Anna Nowak", "Solaris", "Stanisław Lem", "000042", "December 5, 2026", "3 days", "100001")
-      end
+      expect(bodies(mail)).to all(include("Anna Nowak", "Solaris", "Stanisław Lem", "000042", "December 5, 2026", "3 days", "100001"))
     end
   end
 
@@ -46,7 +44,7 @@ RSpec.describe BorrowingReminderMailer do
 
     it "tells the reader the book is due today" do
       expect(mail.subject).to eq('"Solaris" is due today')
-      bodies(mail).each { |body| expect(body).to include("due today", "December 5, 2026") }
+      expect(bodies(mail)).to all(include("due today", "December 5, 2026"))
     end
   end
 

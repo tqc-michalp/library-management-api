@@ -16,7 +16,8 @@ RSpec.describe "Books", type: :request do
       parameter name: :page, in: :query, required: false, schema: { type: :integer, minimum: 1, default: 1 }
       parameter name: :per_page, in: :query, required: false, schema: { type: :integer, minimum: 1, maximum: 100, default: 25 }
 
-      let!(:available) { create(:book, serial_number: "000002", title: "Quo Vadis", author: "Henryk Sienkiewicz") }
+      before { create(:book, serial_number: "000002", title: "Quo Vadis", author: "Henryk Sienkiewicz") }
+
       let!(:borrowed) { create(:book, serial_number: "000001", title: "Solaris", author: "Stanisław Lem") }
       let!(:borrowing) do
         travel_to(Time.zone.local(2026, 1, 10, 12, 0)) { create(:borrowing, book: borrowed) }
@@ -165,8 +166,11 @@ RSpec.describe "Books", type: :request do
 
   describe "listing" do
     let!(:lem) { create(:book, serial_number: "000001", title: "Solaris", author: "Stanisław Lem") }
-    let!(:sienkiewicz) { create(:book, serial_number: "000002", title: "Quo Vadis", author: "Henryk Sienkiewicz") }
-    let!(:gombrowicz) { create(:book, serial_number: "000003", title: "Ferdydurke", author: "Witold Gombrowicz") }
+
+    before do
+      create(:book, serial_number: "000002", title: "Quo Vadis", author: "Henryk Sienkiewicz")
+      create(:book, serial_number: "000003", title: "Ferdydurke", author: "Witold Gombrowicz")
+    end
 
     def serial_numbers = response.parsed_body["data"].pluck("serial_number")
 
@@ -207,7 +211,8 @@ RSpec.describe "Books", type: :request do
     it "reports a lost uniqueness race like the validation would (422, not 409)" do
       create(:book, serial_number: "004217")
       # Simulates a concurrent insert committed after this request's uniqueness validation passed.
-      allow_any_instance_of(ActiveRecord::Validations::UniquenessValidator).to receive(:validate_each)
+      allow(Book.validators_on(:serial_number).grep(ActiveRecord::Validations::UniquenessValidator).sole)
+        .to receive(:validate_each)
 
       post "/api/v1/books", params: { serial_number: "004217", title: "Solaris", author: "Lem" }, as: :json
 
@@ -217,8 +222,9 @@ RSpec.describe "Books", type: :request do
     end
 
     it "rejects non-string attributes instead of coercing or dropping them" do
+      valid = { serial_number: "004217", title: "Solaris", author: "Lem" }
       [ { serial_number: 4217 }, { title: { "a" => 1 } }, { author: [ "x" ] }, { title: true } ].each do |attributes|
-        post "/api/v1/books", params: { serial_number: "004217", title: "Solaris", author: "Lem" }.merge(attributes), as: :json
+        post "/api/v1/books", params: valid.merge(attributes), as: :json
 
         expect(response).to have_http_status(:bad_request), attributes.inspect
         expect(error).to include("code" => "bad_request", "details" => { "param" => attributes.keys.first.to_s })

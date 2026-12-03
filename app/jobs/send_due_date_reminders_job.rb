@@ -31,6 +31,8 @@ class SendDueDateRemindersJob < ApplicationJob
     end
   end
 
+  # rubocop:disable Rails/SkipsModelValidations -- claims are single-statement conditional UPDATEs (ADR 10)
+
   # Conditional UPDATE: only one caller can flip the column from NULL.
   def claim(borrowing, column)
     now = Time.current
@@ -45,4 +47,5 @@ class SendDueDateRemindersJob < ApplicationJob
     Borrowing.where(id: borrowing.id).update_all(column => nil)
     raise
   end
+  # rubocop:enable Rails/SkipsModelValidations
 end

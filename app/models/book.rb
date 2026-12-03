@@ -4,7 +4,8 @@ class Book < ApplicationRecord
   SERIAL_NUMBER_FORMAT = /\A\d{6}\z/
 
   has_many :borrowings, dependent: :delete_all
-  has_one :current_borrowing, -> { active }, class_name: "Borrowing", inverse_of: :book
+  # A scoped view of `borrowings`, which owns deletion.
+  has_one :current_borrowing, -> { active }, class_name: "Borrowing", inverse_of: :book, dependent: nil
 
   normalizes :title, :author, with: NORMALIZE_TEXT
 

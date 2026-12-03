@@ -4,7 +4,7 @@ require "rails_helper"
 require "rake"
 
 RSpec.describe "rake reminders:send" do
-  before(:all) { Rails.application.load_tasks unless Rake::Task.task_defined?("reminders:send") }
+  before { Rails.application.load_tasks unless Rake::Task.task_defined?("reminders:send") }
 
   it "runs the reminders job immediately" do
     allow(SendDueDateRemindersJob).to receive(:perform_now)
