@@ -190,3 +190,17 @@ is one enforced semantics that does not wait for a future Ruby to freeze literal
 **Alternatives:** rely on chilled strings until then (semantics differ per file meanwhile);
 `RUBYOPT=--enable=frozen-string-literal` (also applies to gems, which may still mutate literals, and depends on the
 environment rather than the code).
+
+### 27. Toolchain: one Ruby version, three lockfile platforms
+- **Ruby:** `.ruby-version` is the single source. The Gemfile reads it (`ruby file: ".ruby-version"`, so the lockfile
+  records `RUBY VERSION` and Bundler refuses another Ruby) and CI's `setup-ruby` reads it. A Dockerfile cannot read a
+  file in `FROM`, so its `RUBY_VERSION` default repeats the version; the build copies `.ruby-version` and its
+  `bundle install` fails if the two differ. `tzinfo-data` is gone: it was only installed on Windows and JRuby; Linux and
+  macOS use the system zoneinfo (TZInfo reports `ZoneinfoDataSource`).
+- **Lockfile platforms:** `x86_64-linux` (CI, Linux hosts, Docker on Intel), `aarch64-linux` (Docker Desktop on Apple
+  Silicon builds `linux/arm64`, and the image installs with `BUNDLE_DEPLOYMENT=1`, which refuses a platform missing from
+  the lock) and `arm64-darwin` (native development on Apple Silicon). Every native gem (nokogiri, pg, prism, thruster)
+  resolves to a precompiled build on all three. Removed: the `-gnu`/`-musl` duplicates and 32-bit `arm` (no target)
+  and `ruby` (it locks source variants and `mini_portile2` that none of the targets installs). Not added:
+  `x86_64-darwin` — Intel Macs run the Docker setup as `linux/amd64`, a plain `bundle install` (as `bin/setup` runs it)
+  adds the local platform by itself, and locking it would bring the source variants back. Lockfile: 20 803 → 19 165 bytes.
