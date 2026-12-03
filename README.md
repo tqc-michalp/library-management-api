@@ -48,13 +48,14 @@ A recurring Solid Queue task runs hourly from 08:00 to 20:00 (Europe/Warsaw); re
 To see it now:
 
 ```sh
-docker compose exec web bin/rails reminders:send   # run the reminder job immediately (safe to repeat)
-docker compose logs jobs | grep -A30 "NOT sent"  # the worker logs each email with its full payload
+docker compose exec web bin/rails reminders:send | grep "Due-date reminders"  # run the job now (safe to repeat)
+docker compose exec jobs sh -c 'sleep 2; cat tmp/mails/*'  # both emails in full, as the worker delivered them
+docker compose logs jobs | grep -E 'NOT sent|Subject:'     # log proof: each email is marked NOT sent
 ```
 
-The seeded loans produce one "due soon" and one "due today" email; a second run sends nothing. Between 08:00 and
-20:00 the hourly task may already have sent them after startup — then `reminders:send` reports `0 due_soon,
-0 due_today` and the emails are already in `docker compose logs jobs`.
+The seeded loans produce one "due soon" and one "due today" email (`1 due_soon, 1 due_today`); a second run reports
+`0 due_soon, 0 due_today` and sends nothing. Between 08:00 and 20:00 the hourly task may already have sent them after
+startup — then the first run reports zeros too and the emails are already in `tmp/mails`.
 Templates are browsable at http://localhost:3000/rails/mailers/borrowing_reminder_mailer. No real email is sent.
 
 ## Key design decisions
