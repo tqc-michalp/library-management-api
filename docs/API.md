@@ -51,9 +51,10 @@ Every error uses one envelope; `details` is always present (possibly `{}`):
 | 409 | `book_currently_borrowed` | Deleting a book that is currently borrowed (`details.serial_number`) |
 | 422 | `validation_failed` | Invalid attributes; `details` maps field → messages. A duplicate serial number, card number or email is reported this way even when a concurrent request created it first |
 | 500 | `internal_error` | Unexpected server error; no internals are exposed |
+| 501 | `not_implemented` | Unknown HTTP method (e.g. `FOO`), rejected by the web server before routing |
 
-Any other HTTP error raised by the framework uses the same envelope with a status-derived code
-(e.g. `405 method_not_allowed`).
+A known method on a path that does not support it is an unknown route (`404 not_found`). Any other HTTP error raised
+by the framework or the web server (Puma) uses the same envelope with a status-derived code (e.g. `503 service_unavailable`).
 
 ## Representations
 

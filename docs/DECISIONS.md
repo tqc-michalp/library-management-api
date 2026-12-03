@@ -30,7 +30,8 @@ layer for its own sake. **Alternatives:** fat models (callbacks spread across ag
 `ApplicationError` subclasses declare HTTP `status` and a stable `code`; one place maps exceptions to
 `{ error: { code, message, details } }`. Errors outside controllers (routing, request parsing, unexpected
 exceptions) go through `config.exceptions_app`, a plain Rack app rendering the same envelope — it must not re-parse
-a broken request. **Why:** consistent, machine-readable errors everywhere; controllers stay free of error branching.
+a broken request; Puma's `lowlevel_error_handler` reuses it for requests rejected before Rails (e.g. `501` for an
+unknown method). **Why:** consistent, machine-readable errors everywhere; controllers stay free of error branching.
 Unexpected exceptions are not rescued in controllers: clients get `500 internal_error` without internals, and the
 exception is logged and reported via `Rails.error` (subscribe an error tracker there; none is configured).
 
