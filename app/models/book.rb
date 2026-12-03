@@ -4,7 +4,7 @@ class Book < ApplicationRecord
   has_many :borrowings, dependent: :delete_all
   has_one :current_borrowing, -> { active }, class_name: "Borrowing", inverse_of: :book
 
-  normalizes :title, :author, with: ->(value) { value.squish }
+  normalizes :title, :author, with: NORMALIZE_TEXT
 
   validates :serial_number, presence: true, uniqueness: true,
     format: { with: SERIAL_NUMBER_FORMAT, message: "must be exactly six digits", allow_blank: true }

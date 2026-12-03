@@ -26,7 +26,7 @@ failures return `422 validation_failed` with all messages per field.
 | Field | Normalization | Rules (422 message) |
 |---|---|---|
 | `serial_number`, `card_number` | none (spaces are not stripped) | required; exactly six digits `^[0-9]{6}$` (`must be exactly six digits`); unique (`has already been taken`) |
-| `title`, `author`, `name` | `squish`: trimmed, inner whitespace collapsed | required, so whitespace-only is blank (`can't be blank`); at most 255 characters after normalization |
+| `title`, `author`, `name` | `squish`: trimmed, inner whitespace collapsed | required, so a value of only whitespace and invisible format characters (e.g. U+200B) is blank (`can't be blank`); at most 255 characters after normalization |
 | `email` | trimmed and lower-cased | required; valid address (`URI::MailTo::EMAIL_REGEXP`, `is invalid`); at most 255 characters; unique case-insensitively |
 | `card_number` (borrow) | none | required string (400 otherwise); unknown card → `404 Reader not found` |
 | `status`, `q` (book list) | none | strings; `status` is `available` or `borrowed` (400 otherwise); `q` matches title or author case-insensitively |

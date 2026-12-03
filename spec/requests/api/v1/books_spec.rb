@@ -241,6 +241,13 @@ RSpec.describe "Books", type: :request do
       expect(error["details"]).to eq("param" => "serial_number")
     end
 
+    it "rejects a title made only of invisible characters like a blank one" do
+      post "/api/v1/books", params: { serial_number: "004217", title: "\u200B", author: "Lem" }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body.dig("error", "details", "title")).to eq([ "can't be blank" ])
+    end
+
     it "accepts a body wrapped in the resource name" do
       post "/api/v1/books", params: { book: { serial_number: "000777", title: "Ferdydurke", author: "Witold Gombrowicz" } }, as: :json
 
