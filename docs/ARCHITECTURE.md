@@ -37,11 +37,13 @@ HTTP ─▶ controllers/api/v1 ─▶ operations (multi-record use cases) ─▶
 |---|---|---|
 | `books` | `serial_number`, `title`, `author`, timestamps | `serial_number` unique, CHECK `~ '^\d{6}$'`; title/author NOT NULL, CHECK not blank and ≤ 255 characters; trigram GIN indexes on title and author (search, ADR 25) |
 | `readers` | `card_number`, `name`, `email` (citext), timestamps | `card_number` unique, CHECK `~ '^\d{6}$'`; `email` unique (case-insensitive); name/email CHECK not blank and ≤ 255 characters |
-| `borrowings` | `book_id`, `reader_id`, `borrowed_at`, `due_at`, `returned_at`, `due_soon_reminder_sent_at`, `due_today_reminder_sent_at`, timestamps | FKs; partial UNIQUE (`book_id`) WHERE `returned_at IS NULL`; partial index (`due_at`) WHERE `returned_at IS NULL`; CHECK `due_at > borrowed_at`; CHECK `returned_at >= borrowed_at` |
+| `borrowings` | `book_id`, `reader_id`, `borrowed_at`, `due_at`, `returned_at`, `due_soon_reminder_sent_at`, `due_today_reminder_sent_at`, timestamps | FKs to `books` and `readers` (NOT NULL, each with a full index; no ON DELETE action); partial UNIQUE (`book_id`) WHERE `returned_at IS NULL`; partial indexes (`due_at`) and (`reader_id`, `due_at`) WHERE `returned_at IS NULL` (reminders, a reader's active loans; ADR 32); CHECK `due_at > borrowed_at`; CHECK `returned_at >= borrowed_at` |
 
 A book's status is derived, not stored: it is *borrowed* iff it has a borrowing with `returned_at IS NULL`
 (`has_one :current_borrowing`). History is the set of all its borrowings. Deleting a book deletes its borrowings
-(`dependent: :delete_all`); readers cannot be deleted, so their history stays intact.
+(`dependent: :delete_all`, one statement through the `book_id` index) after checking under the book lock that none is
+active; the foreign keys have no ON DELETE action, so the database refuses any other delete that would drop or orphan
+loans (ADR 32). Readers cannot be deleted, so their history stays intact.
 
 ## Invariants
 
