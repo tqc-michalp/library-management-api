@@ -2,12 +2,11 @@
 # Runs in RAILS_ENV=development on purpose: verbose logs incl. full email payloads,
 # mailer previews at /rails/mailers, no secrets required. Not a deployment recipe:
 # the API is published on 127.0.0.1 only and error responses follow the API contract.
+# web and jobs run the same image, built once by web. Its name follows the compose project (by default the
+# checkout's directory), so two checkouts never share a tag and run each other's stale build (ADR 36).
 x-app: &app
-  build:
-    context: .
-    args:
-      RAILS_ENV: development
-      BUNDLE_WITHOUT: ""
+  image: ${COMPOSE_PROJECT_NAME}-app
+  pull_policy: never # a local build, never on a registry
   environment:
     PGHOST: db
     PGUSER: postgres
@@ -32,6 +31,11 @@ services:
   # bin/docker-entrypoint runs `db:prepare` (creates/migrates all databases and seeds on first run).
   web:
     <<: *app
+    build:
+      context: .
+      args:
+        RAILS_ENV: development
+        BUNDLE_WITHOUT: ""
     command: ["./bin/rails", "server"]
     ports:
       - "127.0.0.1:3000:3000"

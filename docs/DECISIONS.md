@@ -416,3 +416,16 @@ mapping into every controller and still need an exception to roll back. It adds 
 Active Record models are the domain types, and serializers produce plain hashes. It adds six gems.
 **Revisit:** dry-validation pays off with many endpoints sharing nested or conditional input rules (e.g. a bulk import),
 and dry-monads with operations that chain several fallible steps whose failures callers handle differently.
+
+### 36. Compose builds one image for `web` and `jobs`, named after the compose project
+**Why:** both services ran the same Dockerfile with the same build args, but each had its own `build`, so
+`docker compose up --build` built twice and left two images (`<project>-web`, `<project>-jobs`, 437 MB each in
+`docker images`, different IDs). Now only `web` builds, as `${COMPOSE_PROJECT_NAME}-app`, and `jobs` runs that image.
+After `up` there is one `<project>-app` image, and a code change recreates both containers on the same new image ID.
+**Why not a fixed tag:** an earlier `image: library-management-api:dev` was shared by every checkout on the machine, so
+`up` without `--build` could start another checkout's build. Docker Compose sets `COMPOSE_PROJECT_NAME` to the project
+name (the directory name, or `-p`), the same scoping its default `<project>-<service>` names have. `pull_policy: never`
+makes compose build a missing image instead of first trying to pull it from Docker Hub.
+**Cost:** the layers of the two old images were mostly shared through the build cache, so the gain is one build per
+`up --build` and one image to inspect, not 437 MB of disk. `docker compose run jobs …` before any `up` fails (no image
+yet) instead of building.
