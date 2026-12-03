@@ -129,5 +129,33 @@ RSpec.describe "Readers", type: :request do
       expect(response).to have_http_status(:bad_request)
       expect(error["details"]).to eq("param" => "card_number")
     end
+
+    it "lists readers in a constant number of queries" do
+      create_list(:borrowing, 2)
+      get "/api/v1/readers" # warm up
+      queries_for_two = count_queries { get "/api/v1/readers" }
+
+      create_list(:borrowing, 3)
+      create(:reader)
+      queries_for_six = count_queries { get "/api/v1/readers" }
+
+      expect(queries_for_six).to eq(queries_for_two)
+      expect(queries_for_six).to be <= 2
+    end
+
+    it "shows a reader with active borrowings in a constant number of queries" do
+      reader = create(:reader)
+      create(:borrowing, reader:)
+      get "/api/v1/readers/#{reader.card_number}" # warm up
+      queries_for_one = count_queries { get "/api/v1/readers/#{reader.card_number}" }
+
+      create_list(:borrowing, 3, reader:)
+      create(:borrowing, :returned, reader:)
+      get "/api/v1/readers/#{reader.card_number}"
+      expect(response.parsed_body.dig("data", "active_borrowings").size).to eq(4)
+
+      expect(count_queries { get "/api/v1/readers/#{reader.card_number}" }).to eq(queries_for_one)
+      expect(queries_for_one).to be <= 3
+    end
   end
 end
