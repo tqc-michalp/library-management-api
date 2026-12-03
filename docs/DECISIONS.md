@@ -205,7 +205,8 @@ it was only installed on Windows and JRuby; Linux and macOS use the system zonei
 precompiled build on all three. Removed: the `-gnu`/`-musl` duplicates and 32-bit `arm` (no target) and `ruby` (it
 locks source variants and `mini_portile2` that none of the targets installs). Not added: `x86_64-darwin` — Intel Macs
 run the Docker setup as `linux/amd64`, a plain `bundle install` (as `bin/setup` runs it) adds the local platform by
-itself, and locking it would bring the source variants back. Lockfile: 20 803 → 19 165 bytes.
+itself, and locking it would bring the source variants back. Lockfile: 20 803 → 19 165 bytes (at the time of
+this change).
 
 ### 29. PostgreSQL 19 on Debian
 `postgres:19-trixie` in compose and CI instead of 18 on Alpine. The volume layout is unchanged (`/var/lib/postgresql`,
@@ -217,6 +218,9 @@ collation, so API output is unchanged; still, development and CI should use the 
 PostgreSQL.
 **Cost:** the image grows from 304 to 477 MB. A volume created by PostgreSQL 18 is not upgraded — 19 initializes an
 empty cluster beside the old data, which the demo seeds again; `docker compose down -v` removes the stale data.
+The app image's `postgresql-client` is Debian trixie's 17, against a 19 server. That is fine: the schema is kept in
+`db/schema.rb` (no `pg_dump` / `structure.sql`), and `psql` (`bin/rails dbconsole`) works across versions. Switching
+to `structure.sql` would need the version 19 client from the PostgreSQL apt repository.
 **Alternatives:** `postgres:19-alpine` initialized with `--locale-provider=icu` (sorts like glibc, 312 MB) — rejected:
 production PostgreSQL typically uses the libc provider on glibc, so development and CI would collate through a
 different library than production.
@@ -326,7 +330,8 @@ The cost now follows the reader's current loans instead of their lifetime histor
 **Measured, but no index fixes it** (README, limitations):
 - Offset pagination counts the rows on every request: 1.8 ms for the unfiltered list and 7.6 ms with
   `status=available` at 100,000 books.
-- Search terms shorter than three characters cannot use the trigram indexes: a 40 ms seq scan.
+- Search terms shorter than three characters cannot use the trigram indexes: a seq scan of ~40 ms in this run
+  (~34 ms in ADR 25's measurement, a separate run on the same volume).
 - The reminder job's batch query takes 3.5 ms. The job's ~1.2 s for ~2,100 reminders goes to claiming and
   enqueueing them one by one (ADR 10), not to the query.
 
