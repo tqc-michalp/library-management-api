@@ -211,7 +211,9 @@ itself, and locking it would bring the source variants back. Lockfile: 20 803 �
 `postgres:19-trixie` in compose and CI instead of 18 on Alpine. The volume layout is unchanged (`/var/lib/postgresql`,
 versioned `PGDATA`), `citext` and `pg_trgm` are available, and migrating from scratch dumps an identical
 `db/schema.rb`. Debian over Alpine: glibc collates text linguistically, while musl compares bytes despite the
-`en_US.utf8` label (on Alpine `'a' < 'B'` is false and Polish names sort as `Zofia lis ćma Łukasz żaba`). No endpoint
-sorts by text today, but development and CI should use the collation of a typical production PostgreSQL.
+`en_US.utf8` label (on Alpine `'a' < 'B'` is false and Polish names sort as `Zofia lis ćma Łukasz żaba`). Endpoints
+sort only by the six-digit keys (`serial_number`, `card_number`; CHECK `^\d{6}$`), whose order is the same under any
+collation, so API output is unchanged; still, development and CI should use the collation of a typical production
+PostgreSQL.
 **Cost:** the image grows from 304 to 477 MB. A volume created by PostgreSQL 18 is not upgraded — 19 initializes an
 empty cluster beside the old data, which the demo seeds again; `docker compose down -v` removes the stale data.
