@@ -5,7 +5,8 @@ class Book < ApplicationRecord
   STATUSES = %w[available borrowed].freeze
 
   has_many :borrowings, dependent: :delete_all
-  # Scoped views of `borrowings`, which owns deletion.
+  # Scoped views of `borrowings`, which owns deletion. `current_borrowing` is what lists preload; read the active
+  # borrowing through `#active_borrowing`, which also uses a loaded `history`.
   has_one :current_borrowing, -> { active }, class_name: "Borrowing", inverse_of: :book, dependent: nil
   # Every borrowing, newest first (ties broken by id).
   has_many :history, -> { order(borrowed_at: :desc, id: :desc) }, class_name: "Borrowing", inverse_of: :book,
@@ -27,8 +28,9 @@ class Book < ApplicationRecord
   # Queries the database: use it to decide (e.g. under the book lock). `status` describes loaded records instead.
   def borrowed? = borrowings.active.exists?
 
-  # The active borrowing, if any. A loaded history already contains it (at most one per book), so it is taken from
-  # there instead of another query; otherwise from `current_borrowing`.
+  # The active borrowing, if any: use this rather than the `current_borrowing` association when reading. A loaded
+  # history already contains it (at most one per book), so it is taken from there instead of another query; otherwise
+  # from `current_borrowing`.
   def active_borrowing = history.loaded? ? history.find(&:active?) : current_borrowing
 
   def status = active_borrowing ? "borrowed" : "available"
