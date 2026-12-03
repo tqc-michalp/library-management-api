@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module Api
   module V1
     # POST /api/v1/books/:serial_number/borrow

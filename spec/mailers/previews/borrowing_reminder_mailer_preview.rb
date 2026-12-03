@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # http://localhost:3000/rails/mailers/borrowing_reminder_mailer (development only)
 class BorrowingReminderMailerPreview < ActionMailer::Preview
   def due_soon = BorrowingReminderMailer.with(borrowing: sample_borrowing(due_in_days: 3)).due_soon

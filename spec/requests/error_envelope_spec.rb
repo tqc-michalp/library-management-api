@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require "rails_helper"
 
 # Errors raised by the full middleware stack (routing, body parsing, unexpected exceptions)

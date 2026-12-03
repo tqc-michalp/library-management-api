@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Lends a book to a reader for Borrowing::LOAN_PERIOD.
 # Serialized per book by a row lock; the partial unique index on active borrowings is the backstop.
 class BorrowBook

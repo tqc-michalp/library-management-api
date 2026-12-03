@@ -172,3 +172,21 @@ prefers a sequential scan. **Cost:** inserts are slower (10 000 books: ~60 → ~
 space as the table (9.2 MB for 9.6 MB). The migration builds them concurrently and `pg_trgm` is a trusted extension, so no
 superuser is needed. **Alternatives:** full-text search (`tsvector`; matches words, not substrings — a different
 contract); a search service (unneeded at this size).
+
+### 26. Frozen string literals in every Ruby file, enforced by RuboCop
+Every hand-maintained Ruby file — `app`, `config`, `db` migrations and seeds, `lib`, `spec`, `bin/*`, `Gemfile`,
+`Rakefile`, `config.ru` — starts with `# frozen_string_literal: true`. `Style/FrozenStringLiteralComment`
+(`EnforcedStyle: always`) fails `bin/rubocop` for a file without it. Exempt are only the generated `db/schema.rb` and
+`db/queue_schema.rb` (the schema dumper rewrites them without the comment); rubocop-rails also excludes `bin/*` from
+linting, so the comment there is kept by convention rather than by the cop.
+**Why it still matters on Ruby 4.0** (verified on 4.0.10): a literal without the comment is *chilled*, not frozen —
+`frozen?` is false, every evaluation allocates a new String (100 000 evaluations: 100 002 allocated objects; with the
+comment: 2), and mutating it succeeds, with a warning only when deprecation warnings are enabled (off by default).
+With the comment, literals are frozen and deduplicated, and an accidental mutation raises `FrozenError` at once
+instead of silently changing the value. Measured on the full Rack stack (allocated objects per request, identical
+across runs): book list of 100 4 825 → 4 725, book with a 50-entry history 5 292 → 5 291, reader 1 601 → 1 601. The
+saving is small because serializers mostly use symbols and the framework already carries the comment; the main gain
+is one enforced semantics that does not wait for a future Ruby to freeze literals by default.
+**Alternatives:** rely on chilled strings until then (semantics differ per file meanwhile);
+`RUBYOPT=--enable=frozen-string-literal` (also applies to gems, which may still mutate literals, and depends on the
+environment rather than the code).

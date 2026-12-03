@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Serves the generated OpenAPI document for Swagger UI (/api-docs).
 class OpenapiController < ActionController::API
   def show

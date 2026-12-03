@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Text columns validated for presence and ApplicationRecord::MAX_TEXT_LENGTH: the model and the database must accept
 # and reject the same values. `value` builds a valid value of the given length in characters (multibyte by default,
 # so the database counts characters as Ruby does, not bytes).

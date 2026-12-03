@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Runs hourly during the day (config/recurring.yml) and emails readers about loans due soon and due today.
 # Each reminder is claimed atomically before its email is enqueued, so reruns and concurrent
 # workers never send it twice (at-most-once delivery; docs/DECISIONS.md ADR 10 and 21).

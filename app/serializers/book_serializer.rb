@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Book representation (docs/API.md). Expects `current_borrowing: :reader` to be preloaded or,
 # with `history: true`, `borrowings: :reader` (the current borrowing is then taken from the history).
 class BookSerializer

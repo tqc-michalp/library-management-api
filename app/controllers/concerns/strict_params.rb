@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Input hygiene shared by every endpoint (docs/API.md, "Validation rules"):
 # - NUL bytes are rejected anywhere in the path, query or body: PostgreSQL text cannot store them;
 # - scalar inputs must be JSON strings, so `123456`, `true` or `{"a": 1}` are never coerced or silently dropped.

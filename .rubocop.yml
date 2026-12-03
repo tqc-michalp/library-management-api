@@ -1,8 +1,9 @@
 # Omakase Ruby styling for Rails
 inherit_gem: { rubocop-rails-omakase: rubocop.yml }
 
-# Overwrite or add rules to create your own house style
-#
-# # Use `[a, [b, c]]` not `[ a, [ b, c ] ]`
-# Layout/SpaceInsideArrayLiteralBrackets:
-#   Enabled: false
+# Every Ruby file starts with the magic comment, so string literals are frozen and deduplicated
+# (ADR 26). rubocop-rails excludes bin/* and the generated db/*schema.rb dumps from all cops;
+# the bin/* scripts carry the comment too, the schema dumps cannot (the dumper rewrites them).
+Style/FrozenStringLiteralComment:
+  Enabled: true
+  EnforcedStyle: always

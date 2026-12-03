@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Central mapping of expected exceptions to the uniform error envelope:
 #   { "error": { "code": "snake_case", "message": "...", "details": {} } }
 # Anything else propagates to JsonExceptionsApp (500 internal_error, reported via Rails.error).

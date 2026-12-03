@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 class InvalidParameterError < ApplicationError
   self.status = :bad_request
   self.code = "bad_request"

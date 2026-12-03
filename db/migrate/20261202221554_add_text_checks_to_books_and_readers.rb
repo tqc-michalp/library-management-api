@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Database backstop for the text validations (ADR 24): title, author, reader name and email are not blank and at most
 # 255 characters. 255 is ApplicationRecord::MAX_TEXT_LENGTH written as a literal, so this migration never changes;
 # the model specs check that the model and the database accept and reject the same lengths.
