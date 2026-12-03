@@ -49,6 +49,7 @@ Every error uses one envelope; `details` is always present (possibly `{}`):
 | 409 | `book_already_borrowed` | Borrowing a book that is currently borrowed (`details.serial_number`) |
 | 409 | `book_not_borrowed` | Returning a book that is not borrowed (`details.serial_number`) |
 | 409 | `book_currently_borrowed` | Deleting a book that is currently borrowed (`details.serial_number`) |
+| 413 | — | Request body over 64 KB, refused by the web server before the app reads it. Plain-text body `Payload Too Large`: Puma does not route this status through its error handler |
 | 422 | `validation_failed` | Invalid attributes; `details` maps field → messages. A duplicate serial number, card number or email is reported this way even when a concurrent request created it first |
 | 500 | `internal_error` | Unexpected server error; no internals are exposed |
 | 501 | `not_implemented` | Unknown HTTP method (e.g. `FOO`), rejected by the web server before routing |

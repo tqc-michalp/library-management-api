@@ -29,6 +29,7 @@ a mismatch between docs and code is a bug, fixed in the same PR that introduced 
 | Tests | `bin/rspec` |
 | Regenerate OpenAPI | `RAILS_ENV=test bin/rails rswag:specs:swaggerize` (commit `docs/openapi.yaml`) |
 | Demo data | `bin/rails db:seed` (idempotent; development only) |
+| Check Solid Queue config | `bin/jobs-check` (queue/recurring config and pool sizes; fails on warnings) |
 | Send reminders now | `bin/rails reminders:send` (emails: `tmp/mails`, logs; previews at `/rails/mailers`) |
 | Lint | `bin/rubocop` (`-a` to autocorrect) |
 | Security | `bin/brakeman --no-pager` and `bin/bundler-audit` |
