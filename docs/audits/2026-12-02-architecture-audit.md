@@ -11,8 +11,8 @@ zapytań na endpointach, brak N+1, brak martwych metod. Zostały trzy małe, udo
 boilerplate'u, −1 zapytanie SQL na `GET /books/:serial_number` oraz poprawka błędu: przypomnienie zakolejkowane dla książki
 zwróconej i usuniętej kończyło się nieudanym jobem zamiast niczego nie wysyłać. Czwartą (ujednolicenie pobierania aktywnego
 wypożyczenia) cofnięto po review — zostawiała nieaktualny cache asocjacji (§4).
-Najważniejsze otwarte kwestie (do decyzji właściciela): nieużywane runtime'owo Action Cable / Solid Cable / Solid Cache
-oraz limity długości pól egzekwowane tylko w Ruby.
+Trzy rekomendacje (nieużywane Action Cable / Solid Cable / Solid Cache, limity pól tekstowych tylko w Ruby, wyszukiwanie
+bez indeksu trygramowego) właściciel zatwierdził; wdrożono je w PR #7 (§9).
 
 ## 2. Metryki przed/po
 
@@ -69,16 +69,16 @@ Pozostałe zmiany spełniły kryterium; czasowej poprawy nie deklaruję (w grani
 | F2 | `ReturnBook`, `Book` | Aktywne wypożyczenie wyrażone na 3 sposoby | grep | Spójność | Średnie: cache asocjacji | S | ZOSTAWIAM — zmiana cofnięta (§4, §6) |
 | F3 | `BooksController#show`, `BookSerializer` | Podwójne wczytanie aktywnego wypożyczenia | log SQL: 4 zapytania | −1 zapytanie na hot path | Niskie | S | ZMIENIAM (`4aa485a`) |
 | F4 | `BorrowingReminderMailer` | Nieudany job dla wypożyczenia usuniętego z książką | reprodukcja + test | Fałszywy alarm, wpis w failed jobs | Niskie | S | ZMIENIAM (`267a42f`) |
-| R1 | `config/application.rb`, `Gemfile`, `config/database.yml`, `cable.yml`, `production.rb` | Action Cable, Solid Cable i Solid Cache ładowane, ale nieużywane | brak `app/channels`, zero użyć `Rails.cache`/`ActionCable` | 2 zbędne bazy w produkcji, 2 gemy runtime, większa powierzchnia | Średnie (konfiguracja produkcyjna, odwraca ADR 13) | S | REKOMENDUJĘ |
-| R2 | `books`, `readers` | Limit 255 znaków i niepustość `title`/`author`/`name`/`email` tylko w Ruby (`AGENTS.md`: każdy inwariant z ograniczeniem w bazie) | `db/schema.rb` | Dane z pominięciem walidacji mogą je naruszyć | Średnie (migracja) | S | REKOMENDUJĘ |
-| R3 | `Book.search` | `ILIKE '%q%'` bez indeksu trygramowego | lista z `status` i `q` 2–2,6× wolniejsza od listy bez filtrów (2000 książek) | Rośnie liniowo z katalogiem | Średnie (migracja, rozszerzenie `pg_trgm`) | S | REKOMENDUJĘ przy większym katalogu (już w README) |
+| R1 | `config/application.rb`, `Gemfile`, `config/database.yml`, `cable.yml`, `production.rb` | Action Cable, Solid Cable i Solid Cache ładowane, ale nieużywane | brak `app/channels`, zero użyć `Rails.cache`/`ActionCable` | 2 zbędne bazy w produkcji, 2 gemy runtime, większa powierzchnia | Średnie (konfiguracja produkcyjna, odwraca ADR 13) | S | WDROŻONE w PR #7 (ADR 23, §9) |
+| R2 | `books`, `readers` | Limit 255 znaków i niepustość `title`/`author`/`name`/`email` tylko w Ruby (`AGENTS.md`: każdy inwariant z ograniczeniem w bazie) | `db/schema.rb` | Dane z pominięciem walidacji mogą je naruszyć | Średnie (migracja) | S | WDROŻONE w PR #7 (ADR 24, §9) |
+| R3 | `Book.search` | `ILIKE '%q%'` bez indeksu trygramowego | lista z `status` i `q` 2–2,6× wolniejsza od listy bez filtrów (2000 książek) | Rośnie liniowo z katalogiem | Średnie (migracja, rozszerzenie `pg_trgm`) | S | WDROŻONE w PR #7 (ADR 25, §9) |
 | F5 | `SendDueDateRemindersJob` | Claim per wypożyczenie: 2 + N zapytań | 70 przypomnień ≈ 50–100 ms, raz na godzinę | Pomijalny | Średnie | M | ZOSTAWIAM (§6) |
 | F6 | `BorrowBook`, `ReturnBook`, `destroy_unless_borrowed!` | Książka czytana dwa razy (`find_by!`, potem `FOR UPDATE`) | log SQL | 1 tanie zapytanie PK | Średnie | M | ZOSTAWIAM (§6) |
 | F7 | `BooksController`, `BookSerializer` | Słownik statusów `available`/`borrowed` w dwóch miejscach | kod | Niski | Niskie | S | ZOSTAWIAM (§6) |
 | F8 | `app/errors` | Domyślne `status`/`code`/komunikat nieużywane przez podklasy | grep | Brak | Niskie | S | ZOSTAWIAM (§6) |
 | F9 | `Book#borrowed?` | `EXISTS` zamiast asocjacji `current_borrowing` | kod | Brak | Niskie | S | ZOSTAWIAM (§6) |
 
-### Rekomendacje niewdrożone — szczegóły
+### Rekomendacje — szczegóły (stan z audytu; wdrożenie: §9)
 
 - **R1. Usunąć Action Cable, Solid Cable i Solid Cache.** Usunąć `require "action_cable/engine"`, gemy `solid_cable` i
   `solid_cache`, `config/cable.yml`, `config/cache.yml`, `db/cable_schema.rb`, `db/cache_schema.rb`, bazy `cable`/`cache` z
@@ -134,3 +134,83 @@ Pozostałe zmiany spełniły kryterium; czasowej poprawy nie deklaruję (w grani
   zachowanie Active Job od lat stabilne, pokryte testem.
 - `BookSerializer` z `history: true` wymaga wczytanej historii (udokumentowane w komentarzu klasy); serializacja bez preloadu
   działałaby poprawnie, ale z dodatkowymi zapytaniami — pilnuje tego spec limitu zapytań.
+
+## 9. Wdrożenie rekomendacji (za zgodą właściciela)
+
+PR #7 (zależny od PR #6), commity: R1 `refactor: drop unused Action Cable, Solid Cable and Solid Cache`, R2 `feat: enforce
+text field limits with database constraints`, R3 `perf: index book search with pg_trgm`. Każdy commit sprawdzony osobno
+(109 / 121 / 122 testów). Oczekiwane rezultaty zapisano przed zmianami. Wszystkie wartości są **zmierzone**.
+
+**R1 — bez Action Cable / Solid Cable / Solid Cache (ADR 23).** Usunięto: require, oba gemy, `cable.yml`, `cache.yml`,
+`db/cable_schema.rb`, `db/cache_schema.rb`, bazy `cache`/`cable` z `database.yml` i przełącznik `dev:cache`. `Rails.cache` to
+`:null_store`, ustawiony raz w `application.rb` (wcześniej trzy różne wartości w trzech środowiskach), bo nic go nie używa.
+
+| Metryka (obraz produkcyjny, domyślny build) | Przed | Po |
+|---|---|---|
+| Gemy w lockfile | 127 | 125 — `actioncable` zostaje jako zależność gemu `rails`, ale nie jest ładowany |
+| Bazy tworzone przez `db:prepare` | primary, queue, cache, cable | primary, queue |
+| Rozmiar obrazu | 435,58 MB | 435,34 MB |
+| Pliki ładowane przy starcie (eager load) | 2029 | 1948 (−4%) |
+| Boot `rails runner`, mediany 3 naprzemiennych serii | 707 / 712 / 861 ms | 679 / 810 / 828 ms — brak mierzalnej różnicy |
+| Restart → `/up` 200, mediany | 1405 / 1398 / 1717 ms | 1293 / 1529 / 1612 ms — brak mierzalnej różnicy |
+
+Weryfikacja: `/up` 200, eager load OK, `Rails.cache` = `NullStore`, 0 błędów w logu.
+
+**R2 — CHECK dla pól tekstowych (ADR 24).** `btrim(…) <> ''` i `char_length(…) <= 255` dla `title`, `author`, `name`,
+`email`. Limit ma jednego właściciela: `ApplicationRecord::MAX_TEXT_LENGTH` (walidacje i schemat OpenAPI). Migracja ma
+literał, a wspólny przykład w specach modeli sprawdza 255 i 256 znaków wielobajtowych w modelu **i** w bazie (+12 testów).
+
+Zweryfikowano:
+- Migracja na danych z naruszeniami zatrzymuje się z listą id (`books.title (ids: 11); readers.name (ids: 4)`) i nie
+  zostawia żadnego ograniczenia.
+- `db:rollback:primary` przywraca dokładnie poprzedni `schema.rb`, a ponowna migracja daje identyczny.
+- Seedy przechodzą.
+- `docs/openapi.yaml` bez zmian.
+
+**R3 — `pg_trgm` + GIN `gin_trgm_ops` na `title` i `author` (ADR 25).** Dane: deterministyczny katalog z list słów
+(tytuły 2–4 słowa, autorzy „Imię Nazwisko”); `lem` pasuje do 0,5% wierszy, `solaris` do 1,8%, `zajdel` do ~2,5%, `xyzzy` do
+żadnego. Mierzone są oba zapytania endpointu: `COUNT(*)` oraz strona 25 posortowana po `serial_number`. Mediana 7 przebiegów
+`EXPLAIN (ANALYZE, BUFFERS)`.
+
+| 100 000 książek | COUNT przed | COUNT po | strona przed | strona po |
+|---|---|---|---|---|
+| `a` (1 znak) | 33,4 ms Seq Scan | 49,4 ms Seq Scan¹ | 0,03 ms Index Scan (serial) | 0,05 ms bez zmian |
+| `le` (2 znaki) | 44,0 ms Seq Scan | 56,2 ms Seq Scan¹ | 0,07 ms | 0,11 ms bez zmian |
+| `lem` | 46,4 ms Seq Scan, 1203 bufory | **0,58 ms** BitmapOr → Bitmap Index Scan, 395 buforów | 2,3 ms Index Scan (serial) | 2,9 ms bez zmian |
+| `solaris` | 49,2 ms | **1,66 ms** BitmapOr | 0,72 ms | 0,91 ms bez zmian |
+| `zajdel` | 49,3 ms | **4,64 ms** BitmapOr | 0,44 ms | 0,81 ms bez zmian |
+| `xyzzy` (brak trafień) | 47,5 ms | **0,04 ms** BitmapOr | 45,5 ms Seq Scan + Sort | **0,06 ms** BitmapOr |
+
+¹ Ten sam plan i te same bufory (1203) co przed zmianą — różnica czasu to szum obciążonej maszyny. Fraza krótsza niż 3 znaki
+nie ma trygramu, więc indeks nie pomaga. To ograniczenie `pg_trgm`, opisane w README.
+
+Przy 2 000 książek planer używa indeksów dla rzadkich fraz (`lem` 0,94 → 0,06 ms, `xyzzy` 0,92 → 0,05 ms). Dla częstszych
+(`solaris`, `zajdel`) zostaje przy Seq Scan po 25 stronach — to poprawna decyzja kosztowa.
+
+End to end (`GET /api/v1/books?q=…`, 100 000 książek, A/B na tych samych danych: z indeksami → rollback → ponownie):
+
+| q | bez indeksów | z indeksami (2 serie) |
+|---|---|---|
+| `lem` | 50,2 ms | 4,5 / 3,9 ms |
+| `solaris` | 51,4 ms | 3,6 / 2,9 ms |
+| `xyzzy` | 92,2 ms | 0,9 / 0,8 ms |
+| `a` | 33,9 ms | 34,5 / 32,2 ms (bez zmian) |
+
+Rails 8.1 wysyła wzorzec `ILIKE` jako parametr wiązany (`$1`). Pomiar end to end przeszedł więc przez prepared statements
+i potwierdza, że planer nadal wybiera indeksy.
+
+Koszty:
+- Insert 10 000 książek: 58,6–64,1 → 164,8–166,1 ms (~10 µs na wiersz).
+- Indeksy przy 100 000 książek (tabela 9,6 MB): title 5,5 MB, author 3,7 MB.
+- Budowa na 100 000 wierszy: < 1 s (cała migracja z bootem Rails 2,1 s). Indeksy powstają `CONCURRENTLY`, bez blokowania
+  zapisów.
+
+Spec modelu pilnuje, że `Book.search` może użyć obu indeksów; bez indeksów pada.
+
+**Wspólna weryfikacja:**
+- `bin/ci` zielony (122 testy).
+- Compose od zera (`--no-cache`) + smoke: 13 statusów zgodnych, w tym 422 dla tytułu z samych spacji; wyszukiwanie `q=lem`
+  działa; przypomnienia 1 + 1, potem 0 + 0.
+- Obraz produkcyjny z rolą bazy **bez superusera** (tylko `CREATEDB`): `db:prepare` tworzy primary + queue, włącza
+  `citext pg_trgm`, zakłada 4 CHECK-i i 2 poprawne indeksy; `/up` 200. Rollback obu migracji i ponowna migracja z
+  istniejącymi danymi także działają jako ta rola.
