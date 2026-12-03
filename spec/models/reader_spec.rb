@@ -20,6 +20,10 @@ RSpec.describe Reader do
       expect(reader.errors.attribute_names).to contain_exactly(:name, :email)
     end
 
+    it "treats a name made only of invisible format characters as blank" do
+      expect(errors_on(build(:reader, name: "\u200B\u200B"), :name)).to include("can't be blank")
+    end
+
     it "normalizes email and treats it as case-insensitively unique" do
       create(:reader, email: "anna@example.com")
       reader = build(:reader, email: "  ANNA@Example.com ")

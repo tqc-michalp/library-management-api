@@ -30,6 +30,26 @@ RSpec.describe Book do
     it "squishes title and author" do
       expect(build(:book, title: "  The   Cyberiad ", author: " Lem ")).to have_attributes(title: "The Cyberiad", author: "Lem")
     end
+
+    it "treats a title or author made only of invisible format characters as blank" do
+      [ "\u200B", "\u200B \u2060", "\uFEFF\u200D", " \u00AD " ].each do |invisible|
+        book = build(:book, title: invisible, author: invisible)
+
+        expect(book).to have_attributes(title: "", author: ""), invisible.dump
+        expect(errors_on(book, :title)).to include("can't be blank"), invisible.dump
+      end
+    end
+
+    it "keeps format characters that are part of visible text" do
+      [
+        "Zażółć gęślą jaźń",          # Polish letters
+        "Family 👨\u200D👩\u200D👧",    # emoji ZWJ sequence
+        "می\u200Cخواهم",               # ZWNJ inside a Persian word
+        "Flag 🏴\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}" # tag sequence (Scotland)
+      ].each do |title|
+        expect(build(:book, title:)).to have_attributes(title:).and be_valid
+      end
+    end
   end
 
   describe "database constraints" do
