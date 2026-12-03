@@ -245,3 +245,28 @@ uploads, this API does not), `PUMA_BIND` (binding stays with `rails server`: loc
 compose, `0.0.0.0:3000` inside the production container behind Thruster) and the control app (no tool uses it).
 **Alternatives:** a Rack middleware rendering a JSON 413 (it would only see bodies Puma has already accepted, so the
 limit would still need Puma); Thruster's `MAX_REQUEST_BODY` (also plain text, and only in the production image).
+
+### 31. Engineering practices taken from the owner's production project, and the ones left out
+The owner's other Rails project was reviewed for engineering practices (not product or deployment content). Adopted
+where they measurably help a project of this size:
+- **Bug-finding cops on top of the omakase style:** omakase loads rubocop-performance and rubocop-rails but disables
+  their cops and the `Lint` department. `Lint`, `Performance`, `Rails` and `rubocop-rspec` (the one new dev gem) are now
+  enabled with `NewCops: enable`. Lint found nothing. Of the other 20 findings, 18 were fixed (`params.expect`, explicit
+  `dependent: nil` on scoped views, precise validator stubs instead of `allow_any_instance_of`, unreferenced `let!`)
+  and 2 suppressed beside the code with a reason (the atomic reminder claims, ADR 10). Size metrics and i18n are off.
+  `RSpec/Focus` is the reason for the plugin: `spec_helper.rb` runs only focused examples when any exist, so a committed
+  `fit` would turn CI into a one-example green run. `RSpec/ScatteredSetup` skips rswag specs: its autocorrect does not
+  recognize `response` blocks as groups, merged their `before` hooks and broke nine specs.
+- **Refreshing the advisory database** in `bin/ci` (`bundler-audit check --update`), so a local run sees the same
+  advisories as CI.
+- **Explicit runtime settings** for Puma, pools and the image's Bundler (ADR 30), and a CI check of the Solid Queue
+  configuration (`bin/jobs-check`).
+
+**Left out:** rubocop-thread_safety, rubocop-rspec_rails, rubocop-factory_bot and rubocop-rake (run once: no true
+positives — the two thread-safety hits are `class_attribute` values set once per class at load time); separate
+`bin/lint` / `bin/quality` / `bin/security` wrappers (`bin/ci` already runs every check in order); `bin/doctor` and
+container hardening (they check and harden a production host; deployment is out of scope); Redis, Sentry and a boot-time
+secret validator (no cache or cable — ADR 23 —, no deployment to monitor — `Rails.error` is the hook, ADR 6 — and Rails
+already refuses to boot without `secret_key_base`); pinning the base image by digest (without automated updates it
+freezes security patches); the ASCII-dash content rule (typography only; it would rewrite every document); a product
+changelog and version policy (no releases). Oj is evaluated with measurements in its own change.

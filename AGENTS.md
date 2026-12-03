@@ -52,6 +52,8 @@ a mismatch between docs and code is a bug, fixed in the same PR that introduced 
 - API under `/api/v1`, JSON only, resources addressed by natural keys (`serial_number`, `card_number`).
 - Errors: raise a typed `ApplicationError` subclass (or let Active Record raise); never render error JSON
   ad hoc. `ApplicationController` maps exceptions to the envelope defined in `docs/API.md`.
+- RuboCop: omakase style plus the `Lint`, `Performance`, `Rails` and `RSpec` cops (ADR 31). Suppress a cop only inline,
+  next to the code, with the reason (`# rubocop:disable Cop -- why`).
 - Ruby files start with `# frozen_string_literal: true` (RuboCop enforces it; ADR 26). Generated schema dumps are exempt.
 - Ruby version lives in `.ruby-version` (ADR 27); on upgrade change the Dockerfile `RUBY_VERSION` default with it
   (the image build fails if they differ). `Gemfile.lock` targets `x86_64-linux`, `aarch64-linux` and `arm64-darwin`
