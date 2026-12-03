@@ -12,4 +12,7 @@ module QueryCounter
   end
 end
 
-RSpec.configure { |config| config.include QueryCounter, type: :request }
+RSpec.configure do |config|
+  config.include QueryCounter, type: :request
+  config.include QueryCounter, type: :model
+end

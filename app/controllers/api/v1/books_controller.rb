@@ -5,15 +5,13 @@ module Api
     class BooksController < ApplicationController
       include Pagination
 
-      STATUSES = %w[available borrowed].freeze
-
       def index
         books, meta = paginate(filtered_books.order(:serial_number).preload(current_borrowing: :reader))
         render json: { data: books.map { BookSerializer.new(it) }, meta: }
       end
 
       def show
-        book = Book.preload(borrowings: :reader).find_by!(serial_number: params.expect(:serial_number))
+        book = Book.preload(history: :reader).find_by!(serial_number: params.expect(:serial_number))
         render json: { data: BookSerializer.new(book, history: true) }
       end
 
@@ -34,7 +32,7 @@ module Api
         when nil then Book.all
         when "available" then Book.available
         when "borrowed" then Book.borrowed
-        else raise InvalidParameterError.new(:status, "must be one of: #{STATUSES.join(', ')}")
+        else raise InvalidParameterError.new(:status, "must be one of: #{Book::STATUSES.join(', ')}")
         end
         query = string_param(:q)
         query.present? ? books.search(query) : books

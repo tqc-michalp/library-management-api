@@ -16,10 +16,11 @@ HTTP ─▶ controllers/api/v1 ─▶ operations (multi-record use cases) ─▶
   anywhere in the request and non-string scalar inputs (400) before they reach models or PostgreSQL.
 - **Operations** (`app/operations`: `BorrowBook`, `ReturnBook`) own a transaction and a row lock for use cases
   touching several records. `.call(...)` returns the affected borrowing or raises a domain error.
-- **Models** hold validations, associations, query scopes and single-aggregate behavior
-  (`Book#destroy_unless_borrowed!`).
-- **Serializers** (`app/serializers`) are plain Ruby objects building the hashes defined in `docs/API.md`;
-  controllers preload what they need, so list and detail endpoints run a constant number of queries
+- **Models** hold validations, associations, query scopes, single-aggregate behavior
+  (`Book#destroy_unless_borrowed!`) and derived domain values: `Book#status`, `Book#active_borrowing`, `Book#history`
+  (newest first), `Borrowing#overdue?`.
+- **Serializers** (`app/serializers`) are plain Ruby objects mapping records to the hashes defined in `docs/API.md`;
+  they compute no rules of their own (ADR 33). Controllers preload what they need, so list and detail endpoints run a constant number of queries
   (asserted in request specs).
 - **Errors**: domain failures raise `ApplicationError` subclasses (`status` + `code`);
   `ApplicationController` maps them and Active Record/param errors to the envelope in `docs/API.md`.
