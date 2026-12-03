@@ -1,5 +1,22 @@
-# Omakase Ruby styling for Rails
+# Omakase Ruby styling for Rails: layout and style cops only.
 inherit_gem: { rubocop-rails-omakase: rubocop.yml }
+
+# On top of the style, bug-finding departments (ADR 31). Omakase loads rubocop-performance and rubocop-rails but
+# disables their cops, and Lint; rubocop-rspec guards the specs (e.g. a committed `fit` would silently narrow CI).
+plugins:
+  - rubocop-rspec
+
+AllCops:
+  NewCops: enable
+
+Lint:
+  Enabled: true
+Performance:
+  Enabled: true
+Rails:
+  Enabled: true
+RSpec:
+  Enabled: true
 
 # Every Ruby file starts with the magic comment, so string literals are frozen and deduplicated
 # (ADR 26). rubocop-rails excludes bin/* and the generated db/*schema.rb dumps from all cops;
@@ -7,3 +24,37 @@ inherit_gem: { rubocop-rails-omakase: rubocop.yml }
 Style/FrozenStringLiteralComment:
   Enabled: true
   EnforcedStyle: always
+
+# Validation and error messages are part of the English-only API contract (docs/API.md); there is no i18n.
+Rails/I18nLocaleTexts:
+  Enabled: false
+
+# Seeds report what they created to the developer running them.
+Rails/Output:
+  Exclude:
+    - db/seeds.rb
+
+# Specs bypass validations on purpose to prove the database constraints (AGENTS.md, definition of done).
+Rails/SkipsModelValidations:
+  Exclude:
+    - spec/**/*
+
+# Size metrics do not fit request specs that check status, schema and body of one response together.
+RSpec/ExampleLength:
+  Enabled: false
+RSpec/MultipleExpectations:
+  Enabled: false
+RSpec/MultipleMemoizedHelpers:
+  Enabled: false
+
+# rswag's `path`/`response` blocks are example groups the cop does not recognize: its autocorrect merged `before`
+# hooks of different responses into one and broke nine specs.
+RSpec/ScatteredSetup:
+  Exclude:
+    - spec/requests/**/*
+
+# Seed and rake task specs describe a file or a task, not a class.
+RSpec/DescribeClass:
+  Exclude:
+    - spec/db/**/*
+    - spec/tasks/**/*

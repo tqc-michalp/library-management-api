@@ -36,6 +36,8 @@ group :development, :test do
 
   # Omakase Ruby styling [https://github.com/rails/rubocop-rails-omakase/]
   gem "rubocop-rails-omakase", require: false
+  # RSpec cops (ADR 31); omakase already brings rubocop-performance and rubocop-rails
+  gem "rubocop-rspec", require: false
 
   # Testing: RSpec with FactoryBot fixtures
   gem "rspec-rails", "~> 8.1"
