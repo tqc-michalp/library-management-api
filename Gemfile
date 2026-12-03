@@ -2,6 +2,9 @@
 
 source "https://rubygems.org"
 
+# Single source of truth for the Ruby version (also read by CI and checked by the Docker build)
+ruby file: ".ruby-version"
+
 gem "rails", "~> 8.1.4", ">= 8.1.4.1"
 # Use postgresql as the database for Active Record
 gem "pg", "~> 1.1"

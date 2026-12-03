@@ -108,7 +108,7 @@ post-implementation audit: [`docs/audits/2026-12-02-architecture-audit.md`](docs
 
 ## Local development (without Docker)
 
-Ruby 4.0.10 and PostgreSQL; point to the database with `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`.
+Ruby from `.ruby-version` and PostgreSQL; point to the database with `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`.
 
 ```sh
 bin/setup --skip-server   # gems, databases, seeds

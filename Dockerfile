@@ -4,7 +4,8 @@
 # Builds a production image by default (deployment itself is out of scope, see README).
 # compose.yaml builds the same file with RAILS_ENV=development for the local demo.
 
-# Make sure RUBY_VERSION matches the Ruby version in .ruby-version
+# .ruby-version is the single source of the Ruby version. FROM cannot read a file, so this default repeats it;
+# `bundle install` below fails the build if they differ (Gemfile: `ruby file: ".ruby-version"`).
 ARG RUBY_VERSION=4.0.10
 FROM docker.io/library/ruby:$RUBY_VERSION-slim AS base
 
@@ -37,7 +38,7 @@ RUN apt-get update -qq && \
 
 # Install application gems
 COPY vendor/* ./vendor/
-COPY Gemfile Gemfile.lock ./
+COPY Gemfile Gemfile.lock .ruby-version ./
 
 RUN bundle install && \
     rm -rf ~/.bundle/ "${BUNDLE_PATH}"/ruby/*/cache "${BUNDLE_PATH}"/ruby/*/bundler/gems/*/.git && \
