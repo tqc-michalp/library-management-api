@@ -40,7 +40,10 @@ RUN apt-get update -qq && \
 COPY vendor/* ./vendor/
 COPY Gemfile Gemfile.lock .ruby-version ./
 
-RUN bundle install && \
+# Install the Bundler that wrote Gemfile.lock (BUNDLED WITH) instead of the one bundled with Ruby: `bundle install`
+# then neither downloads it and restarts nor leaves the app running on the older default Bundler.
+RUN gem install bundler --no-document --version "$(awk '/^BUNDLED WITH/ { getline; print $1 }' Gemfile.lock)" && \
+    bundle install && \
     rm -rf ~/.bundle/ "${BUNDLE_PATH}"/ruby/*/cache "${BUNDLE_PATH}"/ruby/*/bundler/gems/*/.git && \
     # -j 1 disable parallel compilation to avoid a QEMU bug: https://github.com/rails/bootsnap/issues/495
     bundle exec bootsnap precompile -j 1 --gemfile
