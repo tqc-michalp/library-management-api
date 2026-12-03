@@ -220,3 +220,28 @@ empty cluster beside the old data, which the demo seeds again; `docker compose d
 **Alternatives:** `postgres:19-alpine` initialized with `--locale-provider=icu` (sorts like glibc, 312 MB) — rejected:
 production PostgreSQL typically uses the libc provider on glibc, so development and CI would collate through a
 different library than production.
+
+### 30. Puma: workers in production, bounded request bodies and shutdown, pools from thread counts
+Adapted from the owner's production Puma setup, keeping only what differs from Puma 8's defaults or what this app needs.
+- **Processes and threads:** production runs `WEB_CONCURRENCY` workers (default 2; Puma 8 preloads the app in cluster
+  mode by itself); development, test and compose run one process. `RAILS_MAX_THREADS` stays at Rails' default of 3.
+- **Database pools** are derived in `config/database.yml` from `RAILS_MAX_THREADS` and `JOB_THREADS` (Solid Queue
+  worker threads, `config/queue.yml`); the queue pool adds the two connections Solid Queue uses for polling and
+  heartbeats. Before, `RAILS_MAX_THREADS` had two defaults (3 threads, a pool of 5), and setting it to 3 left Solid Queue
+  short of connections. `bin/jobs-check` (CI) runs `bin/jobs check` and also fails on its pool warning.
+- **Request bodies over 64 KB are refused** by Puma before Rails reads them. The largest valid request — a reader whose
+  255-character name is sent as escaped surrogate pairs — is 3 353 bytes. Puma 8.1 hard-codes the 413 body
+  (`Payload Too Large`) instead of calling `lowlevel_error_handler`, so this answer is plain text (`docs/API.md`).
+- **Shutdown:** on SIGTERM Puma drains in-flight requests; after 8 s it aborts the rest and logs every thread's backtrace.
+  Measured with a borrow blocked on a row lock and `docker stop` (10 s grace): before, Docker killed the server
+  at 10 s (exit 137), the client's connection was dropped and nothing was logged; now the client gets
+  `500 internal_error` after 8 s, the stuck thread is logged and the container exits at 9.9 s (exit 143). A request that
+  finishes in time is still answered (201 after 3.6 s). Deployments with a longer stop grace period can raise
+  `PUMA_FORCE_SHUTDOWN_AFTER`.
+
+**Not copied:** explicit `first_data_timeout`, `persistent_timeout` and `worker_shutdown_timeout` (Puma 8's defaults
+already are 30 s, 65 s and 30 s), `preload_app!` and `environment` (implied), a 64 MB body limit (that project accepts
+uploads, this API does not), `PUMA_BIND` (binding stays with `rails server`: localhost in development, `BINDING` in
+compose, `0.0.0.0:3000` inside the production container behind Thruster) and the control app (no tool uses it).
+**Alternatives:** a Rack middleware rendering a JSON 413 (it would only see bodies Puma has already accepted, so the
+limit would still need Puma); Thruster's `MAX_REQUEST_BODY` (also plain text, and only in the production image).

@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Validates the Solid Queue configuration (queue.yml, recurring.yml) for the current RAILS_ENV and fails on any
+# warning too, e.g. a database pool too small for the configured worker threads (ADR 30). Used by bin/ci and CI.
+set -euo pipefail
+
+output="$(bin/jobs check 2>&1)" || { printf '%s\n' "$output"; exit 1; }
+printf '%s\n' "$output"
+! grep -q '^Warning' <<<"$output"
