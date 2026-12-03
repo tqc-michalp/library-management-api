@@ -51,6 +51,7 @@ a mismatch between docs and code is a bug, fixed in the same PR that introduced 
 - API under `/api/v1`, JSON only, resources addressed by natural keys (`serial_number`, `card_number`).
 - Errors: raise a typed `ApplicationError` subclass (or let Active Record raise); never render error JSON
   ad hoc. `ApplicationController` maps exceptions to the envelope defined in `docs/API.md`.
+- Ruby files start with `# frozen_string_literal: true` (RuboCop enforces it; ADR 26). Generated schema dumps are exempt.
 - Time: app time zone is `Europe/Warsaw`; use `Time.current` / `Date.current`, never `Time.now`.
 - Migrations: reversible; pair every invariant with a DB constraint. Development has two databases
   (primary + Solid Queue `queue`), so roll back with `bin/rails db:rollback:primary`.

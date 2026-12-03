@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 class AddReminderTrackingToBorrowings < ActiveRecord::Migration[8.1]
   def change
     # Set atomically when a reminder is claimed for sending; NULL = not sent yet.

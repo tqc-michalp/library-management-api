@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 class Borrowing < ApplicationRecord
   LOAN_PERIOD = 30.days
 

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Offset pagination for list endpoints: `page` (>= 1) and `per_page` (1..MAX_PER_PAGE).
 module Pagination
   DEFAULT_PER_PAGE = 25

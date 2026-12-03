@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Borrowing representation (docs/API.md). The parent resource is omitted when nested.
 class BorrowingSerializer
   def initialize(borrowing, book: true, reader: true)

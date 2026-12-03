@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Trigram indexes for Book.search (`title ILIKE '%q%' OR author ILIKE '%q%'`; ADR 25). Built concurrently so a large
 # catalogue keeps accepting writes meanwhile; pg_trgm is a trusted extension, so the database owner can enable it.
 class AddTrigramIndexesToBooks < ActiveRecord::Migration[8.1]

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # `config.exceptions_app`: renders the uniform JSON error envelope (docs/API.md) for exceptions
 # that escape controllers — unknown routes, malformed requests, unexpected errors.
 # A plain Rack app on purpose: it must not parse the (possibly broken) request again.

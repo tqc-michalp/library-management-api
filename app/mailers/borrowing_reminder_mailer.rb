@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 class BorrowingReminderMailer < ApplicationMailer
   # The delivery job could not load the borrowing: it was deleted with its book after the reminder was queued.
   # A borrowed book cannot be deleted, so it was returned first: send nothing, as #reminder does for a returned book.

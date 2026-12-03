@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 class BookAlreadyBorrowedError < ApplicationError
   self.status = :conflict
   self.code = "book_already_borrowed"

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require "rails_helper"
 
 # OpenAPI document generated from the request specs in spec/requests/api:

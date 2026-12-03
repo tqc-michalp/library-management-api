@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Reader representation (docs/API.md). With `active_borrowings: true`, expects
 # `active_borrowings: :book` to be preloaded.
 class ReaderSerializer

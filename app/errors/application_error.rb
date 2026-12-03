@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Base class for expected, client-facing domain errors.
 # Subclasses declare an HTTP status and a stable machine-readable code;
 # ApplicationController renders them in the uniform error envelope (docs/API.md).

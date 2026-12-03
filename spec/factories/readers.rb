@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 FactoryBot.define do
   factory :reader do
     sequence(:card_number) { format("%06d", it) }

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Closes the book's active borrowing.
 class ReturnBook
   def self.call(...) = new(...).call

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Idempotent demo data: safe to run repeatedly (`bin/rails db:seed`).
 # Borrowings are created relative to the current date (only when none exist yet), so a fresh
 # database always shows history, an overdue loan and loans due in 3 days / today (reminders).

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module QueryCounter
   # Number of SQL statements (excluding schema/transaction bookkeeping) executed by the block.
   def count_queries(&)

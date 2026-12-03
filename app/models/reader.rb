@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 class Reader < ApplicationRecord
   CARD_NUMBER_FORMAT = /\A\d{6}\z/
 
