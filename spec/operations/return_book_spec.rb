@@ -12,6 +12,15 @@ RSpec.describe ReturnBook do
     expect(borrowing.book).not_to be_borrowed
   end
 
+  it "leaves the book it was given available, with no current borrowing cached" do
+    book = create(:borrowing).book
+
+    described_class.call(book:)
+
+    expect(book.current_borrowing).to be_nil
+    expect(BookSerializer.new(book).as_json[:status]).to eq("available")
+  end
+
   it "reads the active borrowing under the lock, not a copy cached on the book" do
     book = create(:book)
     expect(book.current_borrowing).to be_nil # cached while the book was available
