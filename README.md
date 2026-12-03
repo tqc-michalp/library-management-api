@@ -2,7 +2,7 @@
 
 JSON API for library staff: add, list, inspect and delete books, register readers, borrow and return books
 (30-day loans), with email reminders three days before and on the due date.
-Rails 8.1 (API-only) · Ruby 4.0 · PostgreSQL 18 · Solid Queue.
+Rails 8.1 (API-only) · Ruby 4.0 · PostgreSQL 19 · Solid Queue.
 
 ## Quick start
 
@@ -17,7 +17,9 @@ This starts PostgreSQL, the API on http://localhost:3000 and a Solid Queue worke
 created and seeded with demo data: 10 books, 4 readers and loans relative to today — history, an overdue loan,
 one due in 3 days and one due today. Swagger UI: http://localhost:3000/api-docs
 (served in every environment, unauthenticated like the API itself — see ADR 19).
-Reset everything with `docker compose down -v`.
+Reset everything with `docker compose down -v`. A volume left by an earlier PostgreSQL 18 checkout is not upgraded:
+PostgreSQL 19 starts an empty cluster beside the old data (the app seeds it again); `docker compose down -v` once
+removes the stale data.
 
 ## Try it
 
