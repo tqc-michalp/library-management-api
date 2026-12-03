@@ -155,9 +155,11 @@ CHECK constraints (`btrim(…) <> ''`, `char_length(…) <= 255`), like every ot
 `ApplicationRecord::MAX_TEXT_LENGTH` (validations and the OpenAPI schema read it); the migration keeps the literal so it
 never changes, and model specs assert that model and database accept and reject the same lengths (in characters, not
 bytes). The migration refuses to run while existing rows violate the rules and lists their ids: a blank title or a
-truncated name cannot be repaired automatically. **Why:** writes that skip validations (console, bulk imports, future code)
-must not store data the API would reject. **Alternatives:** `varchar(255)` (length only, and changing a limit means
-rewriting the column type); a domain type (more machinery for four columns).
+truncated name cannot be repaired automatically. Like the trigram indexes (ADR 25) it does not block writes while
+scanning: constraints are added `NOT VALID` outside a DDL transaction (a brief lock) and validated separately under
+`SHARE UPDATE EXCLUSIVE`. **Why:** writes that skip validations (console, bulk imports, future code) must not store data
+the API would reject. **Alternatives:** `varchar(255)` (length only, and changing a limit means rewriting the column
+type); a domain type (more machinery for four columns).
 
 ### 25. Trigram indexes for book search
 `q` matches `title ILIKE '%q%' OR author ILIKE '%q%'`; `pg_trgm` GIN indexes (`gin_trgm_ops`) on both columns let
