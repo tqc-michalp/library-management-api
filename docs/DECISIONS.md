@@ -329,3 +329,82 @@ The cost now follows the reader's current loans instead of their lifetime histor
 - Search terms shorter than three characters cannot use the trigram indexes: a 40 ms seq scan.
 - The reminder job's batch query takes 3.5 ms. The job's ~1.2 s for ~2,100 reminders goes to claiming and
   enqueueing them one by one (ADR 10), not to the query.
+
+### 33. Serializers only map; derived values live in the models; no presenter layer
+`BookSerializer` computed three domain rules: the book's status, which borrowing is the active one (taken from the
+loaded history to save a query), and the history order. `Book` now owns them (`STATUSES`, `#status`,
+`#active_borrowing`, an ordered `history` association), next to `Borrowing#overdue?`. The three serializers only map
+records to the hashes of `docs/API.md`. `Book#borrowed?` stays a query: it decides under the book lock, while
+`#status` describes records already loaded for a response.
+**Verified:** 19 responses (lists, a 2,000-loan history, errors, writes, escaping), captured with time frozen on the
+benchmark data of ADR 32, are byte-identical before and after.
+**No View/Presenter layer:** three serializers, the only shared parts are the summaries they already reuse
+(`BookSerializer.summary`, `ReaderSerializer.summary`), and no endpoint renders a record two ways. A presenter per
+resource would add a layer without removing any code.
+**Serializer libraries** (ADR 7 kept): each was built to produce the same bytes. The table shows render time, records
+to JSON string, median µs, range over the runs:
+
+| Library | List of 100 books | Book with 50 loans | Note |
+|---|---|---|---|
+| App POROs | 204–211 | 315–334 | |
+| Panko 1.1 | 214–219 | 369–388 | `reader` must be a method field to keep the API key order; adds Oj |
+| Alba 4.0 | 259–288 | 404–422 | |
+| Blueprinter 1.3 | 424–503 | 536–551 | Fields sorted by name unless configured |
+
+None is faster, and each adds a DSL.
+
+### 34. JSON encoding stays on the json gem; Oj not adopted
+**Method:**
+- Ruby 4.0.10 with YJIT, Rails 8.1.4.1 in production mode, json 3.2.0, oj 3.17.8, measured with benchmark-ips 2.15
+  (5 s per report).
+- Data: the benchmark data of ADR 32. Each mode runs in its own process.
+- Payloads: a list of 100 books (16,715 B), a book with 50 loans (12,305 B), a book with 2,000 loans (478,987 B).
+- "Render" is what `render json:` calls, `payload.to_json(escape: false)`. "Request" is the whole stack in-process,
+  database included.
+
+Results in i/s ± standard deviation:
+
+| Payload | json render | `Oj.optimize_rails` render | json request | `Oj.optimize_rails` request |
+|---|---|---|---|---|
+| List of 100 books | 4,533 ± 80 | 4,696 ± 58 (+4%) | 212.5 ± 7 | 220.9 ± 7 (+4%) |
+| Book with 50 loans | 3,066 ± 64 | 3,620 ± 69 (+18%) | 618 ± 16 | 642 ± 17 (+4%) |
+| Book with 2,000 loans | 75.1 ± 2 | 89.3 ± 2 (+19%) | 25.1 ± 0 | 26.2 ± 1 (+4%) |
+
+- **Raw generation:** a fully plain hash (the parsed body) generates faster with the json gem than with Oj, and every
+  variant gives the same bytes:
+  - list: 64,173 ± 2,760 vs 58,921 ± 2,158 i/s,
+  - 50 loans: 97,712 ± 5,743 vs 89,164 ± 3,258,
+  - 2,000 loans: 2,663 ± 30 vs 2,342 ± 22.
+
+  Oj's render gain therefore comes from its Rails encoder skipping ActiveSupport's `as_json` walk, not from writing JSON.
+  It also halves allocations, from 76,000 to 40,000 objects for the 2,000-loan history.
+- **`Oj.mimic_JSON` alone** changes nothing: render 4,602 / 3,078 / 75.6 i/s. ActiveSupport 8.1 encodes through
+  `JSON::Coder`, not `JSON.generate`.
+- **End to end:** ~4% per request, about 1.5 standard deviations. Loading records and counting dominate requests.
+- **Not byte-safe:** the three payloads above are byte-identical, but `Oj.optimize_rails` ignores `escape: false`. It
+  turns `<`, `>` and `&` into `\u003c` and similar, and escapes U+2028/U+2029, so any title with `&` would change the
+  response bytes. Making it match needs global escape settings on top. Times, dates, `nil`, big integers,
+  `BigDecimal` and `NaN` encode the same in both.
+
+**Decision:** a ~4% gain does not pay for a native extension, a global patch of ActiveSupport's encoder and an
+escaping difference to configure around.
+**Revisit** when responses grow to megabytes and rendering dominates requests, with Oj's escaping configured to match.
+
+### 35. dry-rb not adopted
+**dry-schema / dry-validation for request contracts.** A prototype contract for `POST /books` was run against today's
+behavior for ten inputs:
+- It agrees on the four type/shape errors (missing `book`, `book` not an object, non-string fields), but reports them
+  as nested messages, so a mapper to the `400 bad_request` + `details.param` envelope would be needed.
+- It does not cover NUL bytes. `StrictParams` checks those in path, query and body for every endpoint.
+- Blank values, formats and uniqueness must stay model validations backed by constraints (422, ADR 24). Declaring the
+  fields `required` in the schema would turn a missing `author` from `422 can't be blank` into a schema error.
+
+So it would replace two helpers of `StrictParams` (part of 53 lines, called in five places) with a schema per endpoint
+plus an error mapper, a new DSL and seven gems (dry-validation: eight).
+**dry-monads for operation results.** `BorrowBook` and `ReturnBook` raise typed errors that one `rescue_from` maps
+(ADR 6), and raising is also what rolls back their locked transaction. `Success`/`Failure` values would move that
+mapping into every controller and still need an exception to roll back. It adds two gems.
+**dry-types / dry-struct.** There is no boundary that needs typed value objects: input is checked at the edge,
+Active Record models are the domain types, and serializers produce plain hashes. It adds six gems.
+**Revisit:** dry-validation pays off with many endpoints sharing nested or conditional input rules (e.g. a bulk import),
+and dry-monads with operations that chain several fallible steps whose failures callers handle differently.
