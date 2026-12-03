@@ -89,8 +89,12 @@ jobs:
       - name: Run tests
         run: bin/rspec
 
+      # The development configuration, as in bin/ci: the test environment has no queue database and fixed pools.
+      # `bin/jobs check` reads the queue schema, so the development databases are created and loaded first.
       - name: Check Solid Queue configuration
-        run: bin/jobs-check
+        env:
+          RAILS_ENV: development
+        run: bin/rails db:create db:schema:load && bin/jobs-check
 
       - name: Check OpenAPI document is up to date
         run: bin/rails rswag:specs:swaggerize && git diff --exit-code docs/openapi.yaml
