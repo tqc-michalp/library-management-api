@@ -85,8 +85,9 @@ recurring task (hourly 08–20 Warsaw) ─▶ SendDueDateRemindersJob ─▶ cla
 - **Email:** `BorrowingReminderMailer#due_soon` / `#due_today` (text + HTML) are delivered by a separate Active Job, so one
   failing delivery does not affect others. The mailer sends nothing if the book was returned after the reminder was queued,
   including when the book has since been deleted with its history (the delivery job then completes instead of failing).
-- **No real email:** in development (and the compose demo) deliveries go to `tmp/mails`; `ApplicationMailer` logs that
-  each message is NOT sent, followed by the full message, in the `jobs` service log. Previews are at
+- **No real email:** in development (and the compose demo) deliveries are written to `tmp/mails` (one file per
+  recipient) of the process that delivers them — the `jobs` service in compose. `ApplicationMailer` logs that each
+  message is NOT sent; the full message follows at debug level (development only). Previews are at
   `/rails/mailers/borrowing_reminder_mailer`.
 
 ## Runtime
