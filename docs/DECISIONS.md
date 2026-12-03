@@ -274,3 +274,58 @@ secret validator (no cache or cable — ADR 23 —, no deployment to monitor —
 already refuses to boot without `secret_key_base`); pinning the base image by digest (without automated updates it
 freezes security patches); the ASCII-dash content rule (typography only; it would rewrite every document); a product
 changelog and version policy (no releases). Oj is evaluated with measurements in its own change.
+
+### 32. Keys and indexes audited against every query at 1M borrowings
+**Method:** 100,000 books, 20,000 readers and 962,332 borrowings, 24,450 of them active. Loans per reader: median 42,
+maximum 1,233. Five books have 2,000-loan histories. Every statement of every endpoint and of the reminder job was
+captured from real requests and run with `EXPLAIN (ANALYZE, BUFFERS)` on PostgreSQL 19 with default settings, warm
+cache, before and after the change. Times are execution times.
+
+**Already right:**
+- Primary keys are `bigint`. Both foreign keys are NOT NULL and constrained.
+- Each foreign key column has its own full index (from `t.references`). History lookup uses it (2,000 loans in
+  0.09 ms), and so does book deletion (2,000 loans in 0.4 ms). The partial unique index covers only active rows.
+- Every lookup by natural key, row lock, active-loan check and return is an index scan touching at most 6 buffers.
+
+**Added: partial index (`reader_id`, `due_at`) WHERE `returned_at IS NULL`.** Before it, a reader's page read their
+whole history through `index_borrowings_on_reader_id`, then filtered out returned loans and sorted the rest.
+
+| Reader | Before | After |
+|---|---|---|
+| Heaviest (1,233 loans) | 0.80 ms, 105 buffers | 0.021 ms, 35 buffers |
+| Median (42 loans) | 0.018 ms, 46 buffers | 0.006 ms, 4 buffers (index scan in due order, no sort) |
+
+The cost now follows the reader's current loans instead of their lifetime history.
+**Cost:**
+- 768 kB of index.
+- A borrow's INSERT goes from 0.023 to 0.028 ms. A return's UPDATE is unchanged, because a returned row leaves the
+  partial indexes.
+- The index is built concurrently, in 0.08 s at this volume.
+
+**Rejected, with measurements:**
+- **Composite (`book_id`, `borrowed_at DESC`, `id DESC`) instead of the plain `book_id` index.**
+  - Gain: ordering the 2,000-loan history in SQL drops from 0.34 to 0.12 ms.
+  - Cost: the index grows from 8.4 to 37 MB. The single-column index deduplicates a book's ~10 loans into one entry;
+    the composite cannot.
+  - The history is not paginated, and the whole 2,000-loan request takes ~44 ms, almost all of it building records
+    and JSON.
+  - Revisit if history gets a `LIMIT`; the composite would then stop reading the whole history.
+- **`ON DELETE CASCADE` instead of `dependent: :delete_all`.**
+  - Performance is the same: a 2,000-loan delete takes 0.41 ms as a cascade, or 0.37 + 0.16 ms as two statements.
+  - The difference is meaning. "A borrowed book cannot be deleted" is checked under the book lock in
+    `Book#destroy_unless_borrowed!`. With a cascade, a delete that skips that method (console, bulk `delete_all`)
+    would silently drop an active loan.
+  - With no ON DELETE action, the database refuses such a delete. So the deletion policy (ADR 8) lives only in the
+    model, and the database guarantees integrity.
+- **Dropping `index_borrowings_on_reader_id`.** No current query uses it after this change. It stays as the foreign
+  key's index (9.4 MB): without it, deleting a reader, or `restrict_with_exception` checking for loans, would scan
+  every borrowing, and a reader-history endpoint would need it.
+- **Redundant or duplicate indexes:** none. The two `book_id` indexes differ: one covers all rows, the other is unique
+  over active rows only. `index_readers_on_email` enforces email uniqueness.
+
+**Measured, but no index fixes it** (README, limitations):
+- Offset pagination counts the rows on every request: 1.8 ms for the unfiltered list and 7.6 ms with
+  `status=available` at 100,000 books.
+- Search terms shorter than three characters cannot use the trigram indexes: a 40 ms seq scan.
+- The reminder job's batch query takes 3.5 ms. The job's ~1.2 s for ~2,100 reminders goes to claiming and
+  enqueueing them one by one (ADR 10), not to the query.
