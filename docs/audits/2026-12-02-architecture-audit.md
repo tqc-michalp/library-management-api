@@ -207,6 +207,14 @@ Koszty:
 
 Spec modelu pilnuje, że `Book.search` może użyć obu indeksów; bez indeksów pada.
 
+**Poprawki po review PR #7:**
+- Migracja CHECK dodaje ograniczenia `NOT VALID` poza transakcją DDL i waliduje je osobno (`SHARE UPDATE EXCLUSIVE`).
+  Sprawdzone lokalnie: gdy transakcja trzyma `VALIDATE CONSTRAINT`, równoległy `INSERT` przechodzi; gdy trzyma
+  `ADD CONSTRAINT` (z `NOT VALID` lub bez), `INSERT` kończy się `lock_timeout`. Migrację można bezpiecznie uruchomić ponownie
+  po częściowej awarii.
+- Tytuł, autor lub imię złożone tylko ze znaków formatujących Unicode (np. U+200B) dawały 201; teraz 422 `can't be blank`.
+  Znaki formatujące wewnątrz widocznego tekstu (emoji ZWJ, ZWNJ, znaczniki kierunku, flagi) zostają.
+
 **Wspólna weryfikacja:**
 - `bin/ci` zielony (122 testy).
 - Compose od zera (`--no-cache`) + smoke: 13 statusów zgodnych, w tym 422 dla tytułu z samych spacji; wyszukiwanie `q=lem`
