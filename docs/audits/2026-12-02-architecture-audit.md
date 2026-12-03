@@ -17,7 +17,7 @@ bez indeksu trygramowego) właściciel zatwierdził; wdrożono je w PR #7 (§9).
 ## 2. Metryki przed/po
 
 Wszystkie wartości **zmierzone**, chyba że zaznaczono inaczej. Czasy ścienne mierzone naprzemiennie A/B (main ↔ gałąź) w tych
-samych warunkach; load average maszyny 22–46 (inne sesje), więc czasy różnią się między seriami do 2×. Rozstrzygają metryki
+samych warunkach; load average maszyny 22–46 (inne procesy na współdzielonej maszynie), więc czasy różnią się między seriami do 2×. Rozstrzygają metryki
 deterministyczne: liczba zapytań SQL i alokacje obiektów na operację.
 
 | Metryka | Przed (`main`) | Po (gałąź) | Wniosek |
@@ -45,18 +45,18 @@ porównany bajt po bajcie między `main` a gałęzią — identyczny.
 
 | Commit | Co i dlaczego | Oczekiwany rezultat | Osiągnięty |
 |---|---|---|---|
-| `4f2764b` chore | Usunięto `config/initializers/cors.rb` (w całości zakomentowany, konfigurował nieobecny gem `rack-cors` i sugerował obsługę CORS, której nie ma), zakomentowane gemy (jbuilder — sprzeczny z ADR 7, bcrypt, rack-cors, edge Rails) i `.keep` w niepustych katalogach. | Zero zmian zachowania, `bin/ci` zielony. | Tak. |
-| `4aa485a` perf | `GET /books/:sn` wczytywał aktywne wypożyczenie dwa razy (preload `current_borrowing` i całej historii). Serializer bierze je z wczytanej historii (najwyżej jedno aktywne na książkę — partial unique index). Spec ogranicza liczbę zapytań do 3. | SQL 4 → 3, identyczny JSON, alokacje nie wyższe. | Tak: 3 zapytania, −7,4% alokacji, JSON identyczny; czas — brak mierzalnej różnicy. |
-| `267a42f` fix | Przypomnienie jest doręczane osobnym jobem, który ładuje wypożyczenie przez GlobalID. Jeśli książkę zwrócono i usunięto przed doręczeniem, job kończył się `ActiveJob::DeserializationError` (nieudany job + raport błędu). Usunięte wypożyczenie oznacza zwróconą książkę, więc mailer — zgodnie z udokumentowaną regułą — nic nie wysyła (`rescue_from` w mailerze; Rails kieruje tam błędy deserializacji joba doręczenia). Inne przyczyny (np. utrata połączenia z bazą) nadal kończą job błędem. | Test odtwarzający błąd czerwony przed, zielony po; inne błędy nadal propagowane. | Tak (2 nowe testy). `docs/ARCHITECTURE.md` zaktualizowany. |
+| `8d10d0f` chore | Usunięto `config/initializers/cors.rb` (w całości zakomentowany, konfigurował nieobecny gem `rack-cors` i sugerował obsługę CORS, której nie ma), zakomentowane gemy (jbuilder — sprzeczny z ADR 7, bcrypt, rack-cors, edge Rails) i `.keep` w niepustych katalogach. | Zero zmian zachowania, `bin/ci` zielony. | Tak. |
+| `571c76c` perf | `GET /books/:sn` wczytywał aktywne wypożyczenie dwa razy (preload `current_borrowing` i całej historii). Serializer bierze je z wczytanej historii (najwyżej jedno aktywne na książkę — partial unique index). Spec ogranicza liczbę zapytań do 3. | SQL 4 → 3, identyczny JSON, alokacje nie wyższe. | Tak: 3 zapytania, −7,4% alokacji, JSON identyczny; czas — brak mierzalnej różnicy. |
+| `5b90d09` fix | Przypomnienie jest doręczane osobnym jobem, który ładuje wypożyczenie przez GlobalID. Jeśli książkę zwrócono i usunięto przed doręczeniem, job kończył się `ActiveJob::DeserializationError` (nieudany job + raport błędu). Usunięte wypożyczenie oznacza zwróconą książkę, więc mailer — zgodnie z udokumentowaną regułą — nic nie wysyła (`rescue_from` w mailerze; Rails kieruje tam błędy deserializacji joba doręczenia). Inne przyczyny (np. utrata połączenia z bazą) nadal kończą job błędem. | Test odtwarzający błąd czerwony przed, zielony po; inne błędy nadal propagowane. | Tak (2 nowe testy). `docs/ARCHITECTURE.md` zaktualizowany. |
 
 ## 4. Cofnięte zmiany
 
-- **`6e53296` refactor → cofnięty w commicie fix (po review PR #6).** `ReturnBook` pobierał aktywne wypożyczenie przez
+- **`384b701` refactor → cofnięty w `3d36fc4` (fix, po review PR #6).** `ReturnBook` pobierał aktywne wypożyczenie przez
   `Book#current_borrowing` zamiast `borrowings.active.first`, dla spójności z asocjacją. Specs przechodziły, ale has_one
   cache'uje wynik na przekazanej instancji: po zwrocie `book.current_borrowing` wskazywał zwrócone wypożyczenie, więc
   `BookSerializer.new(book)` dawał `status: "borrowed"` (na `main`: `nil` i `"available"`). Przez HTTP nieosiągalne, ale to
   zmiana zachowania w refaktorze i pułapka dla następnego wywołującego. Cofnięcie przywraca kod z `main`; zostają dwa testy:
-  odczyt pod blokadą i książka bez zbuforowanego wypożyczenia po zwrocie (ten ostatni pada na `6e53296`).
+  odczyt pod blokadą i książka bez zbuforowanego wypożyczenia po zwrocie (ten ostatni pada na `384b701`).
   Wniosek: `borrowings.active.first` (świeże zapytanie, bez cache) jest tu świadomym wyborem, nie duplikacją — patrz F2.
 
 Pozostałe zmiany spełniły kryterium; czasowej poprawy nie deklaruję (w granicach szumu).
@@ -65,10 +65,10 @@ Pozostałe zmiany spełniły kryterium; czasowej poprawy nie deklaruję (w grani
 
 | ID | Lokalizacja | Problem | Dowód | Wpływ | Ryzyko zmiany | Koszt | Decyzja |
 |---|---|---|---|---|---|---|---|
-| F1 | `config/initializers/cors.rb`, `Gemfile` | Zakomentowany kod, gem spoza bundla | grep, `bundle check` | Szum, mylący sygnał | Brak | S | ZMIENIAM (`4f2764b`) |
+| F1 | `config/initializers/cors.rb`, `Gemfile` | Zakomentowany kod, gem spoza bundla | grep, `bundle check` | Szum, mylący sygnał | Brak | S | ZMIENIAM (`8d10d0f`) |
 | F2 | `ReturnBook`, `Book` | Aktywne wypożyczenie wyrażone na 3 sposoby | grep | Spójność | Średnie: cache asocjacji | S | ZOSTAWIAM — zmiana cofnięta (§4, §6) |
-| F3 | `BooksController#show`, `BookSerializer` | Podwójne wczytanie aktywnego wypożyczenia | log SQL: 4 zapytania | −1 zapytanie na hot path | Niskie | S | ZMIENIAM (`4aa485a`) |
-| F4 | `BorrowingReminderMailer` | Nieudany job dla wypożyczenia usuniętego z książką | reprodukcja + test | Fałszywy alarm, wpis w failed jobs | Niskie | S | ZMIENIAM (`267a42f`) |
+| F3 | `BooksController#show`, `BookSerializer` | Podwójne wczytanie aktywnego wypożyczenia | log SQL: 4 zapytania | −1 zapytanie na hot path | Niskie | S | ZMIENIAM (`571c76c`) |
+| F4 | `BorrowingReminderMailer` | Nieudany job dla wypożyczenia usuniętego z książką | reprodukcja + test | Fałszywy alarm, wpis w failed jobs | Niskie | S | ZMIENIAM (`5b90d09`) |
 | R1 | `config/application.rb`, `Gemfile`, `config/database.yml`, `cable.yml`, `production.rb` | Action Cable, Solid Cable i Solid Cache ładowane, ale nieużywane | brak `app/channels`, zero użyć `Rails.cache`/`ActionCable` | 2 zbędne bazy w produkcji, 2 gemy runtime, większa powierzchnia | Średnie (konfiguracja produkcyjna, odwraca ADR 13) | S | WDROŻONE w PR #7 (ADR 23, §9) |
 | R2 | `books`, `readers` | Limit 255 znaków i niepustość `title`/`author`/`name`/`email` tylko w Ruby (`AGENTS.md`: każdy inwariant z ograniczeniem w bazie) | `db/schema.rb` | Dane z pominięciem walidacji mogą je naruszyć | Średnie (migracja) | S | WDROŻONE w PR #7 (ADR 24, §9) |
 | R3 | `Book.search` | `ILIKE '%q%'` bez indeksu trygramowego | lista z `status` i `q` 2–2,6× wolniejsza od listy bez filtrów (2000 książek) | Rośnie liniowo z katalogiem | Średnie (migracja, rozszerzenie `pg_trgm`) | S | WDROŻONE w PR #7 (ADR 25, §9) |
@@ -123,7 +123,8 @@ Pozostałe zmiany spełniły kryterium; czasowej poprawy nie deklaruję (w grani
   409 przy usuwaniu, zwrot, 204, czytelnicy, 404, OpenAPI): wszystkie statusy jak w baseline; `reminders:send` wysyła 1 + 1
   przypomnienie, drugie uruchomienie 0 + 0; w logach tylko oczekiwane błędy (obsłużony 409, 404 dla `/nope`). Potem `down -v`.
 - Testy zmienione: tylko dodane (1 asercja limitu zapytań i 4 przykłady); żaden istniejący test nie został osłabiony.
-- Review PR #6 (worker `library-management-api-3`): A/B JSON i SQL potwierdzone; jedno znalezisko (S1) naprawione cofnięciem `6e53296`.
+- Niezależny review PR #6 (osobna sesja agenta): A/B JSON i SQL potwierdzone; jedno znalezisko (S1) naprawione cofnięciem
+  `384b701` w `3d36fc4`.
 - Niezweryfikowane: obraz produkcyjny (`RAILS_ENV=production`) — zmiany nie dotykają konfiguracji produkcyjnej ani Dockerfile.
 
 ## 8. Ryzyka i ograniczenia
@@ -137,8 +138,9 @@ Pozostałe zmiany spełniły kryterium; czasowej poprawy nie deklaruję (w grani
 
 ## 9. Wdrożenie rekomendacji (za zgodą właściciela)
 
-PR #7 (zależny od PR #6), commity: R1 `refactor: drop unused Action Cable, Solid Cable and Solid Cache`, R2 `feat: enforce
-text field limits with database constraints`, R3 `perf: index book search with pg_trgm`. Każdy commit sprawdzony osobno
+PR #7 (zależny od PR #6), commity: R1 `b806d30` `refactor: drop unused Action Cable, Solid Cable and Solid Cache`,
+R2 `f4fc832` `feat: enforce text field limits with database constraints`, R3 `c111ae5` `perf: index book search with
+pg_trgm`. Każdy commit sprawdzony osobno
 (109 / 121 / 122 testów). Oczekiwane rezultaty zapisano przed zmianami. Wszystkie wartości są **zmierzone**.
 
 **R1 — bez Action Cable / Solid Cable / Solid Cache (ADR 23).** Usunięto: require, oba gemy, `cable.yml`, `cache.yml`,
@@ -207,7 +209,7 @@ Koszty:
 
 Spec modelu pilnuje, że `Book.search` może użyć obu indeksów; bez indeksów pada.
 
-**Poprawki po review PR #7:**
+**Poprawki po review PR #7** (`0f33ad8`, `404cecc`):
 - Migracja CHECK dodaje ograniczenia `NOT VALID` poza transakcją DDL i waliduje je osobno (`SHARE UPDATE EXCLUSIVE`).
   Sprawdzone lokalnie: gdy transakcja trzyma `VALIDATE CONSTRAINT`, równoległy `INSERT` przechodzi; gdy trzyma
   `ADD CONSTRAINT` (z `NOT VALID` lub bez), `INSERT` kończy się `lock_timeout`. Migrację można bezpiecznie uruchomić ponownie
@@ -216,7 +218,8 @@ Spec modelu pilnuje, że `Book.search` może użyć obu indeksów; bez indeksów
   Znaki formatujące wewnątrz widocznego tekstu (emoji ZWJ, ZWNJ, znaczniki kierunku, flagi) zostają.
 
 **Wspólna weryfikacja:**
-- `bin/ci` zielony (122 testy).
+- `bin/ci` zielony: 126 testów po poprawkach z review PR #7; 129 po porządkach przed wydaniem (2026-12-03, m.in. koperta
+  JSON dla błędów zgłaszanych przez Pumę: +3 testy).
 - Compose od zera (`--no-cache`) + smoke: 13 statusów zgodnych, w tym 422 dla tytułu z samych spacji; wyszukiwanie `q=lem`
   działa; przypomnienia 1 + 1, potem 0 + 0.
 - Obraz produkcyjny z rolą bazy **bez superusera** (tylko `CREATEDB`): `db:prepare` tworzy primary + queue, włącza
