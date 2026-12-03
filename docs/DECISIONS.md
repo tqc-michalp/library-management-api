@@ -52,6 +52,7 @@ Timestamps are stored in UTC; due dates and reminder days are computed in the li
 makes the job idempotent across reruns and workers. **Trade-off:** at-most-once — a crash between claim and
 enqueue loses one reminder, preferred over duplicate emails. **Alternatives:** per-borrowing scheduled jobs
 (fragile when due dates or returns change), transactional outbox (more machinery than needed).
+*Schedule refined by ADR 21 (hourly 08–20).*
 
 ### 11. `docker compose up` runs the development environment
 **Why:** reviewer convenience — full logs including email payloads, mailer previews at `/rails/mailers`, no
