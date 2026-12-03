@@ -13,7 +13,9 @@ FROM docker.io/library/ruby:$RUBY_VERSION-slim AS base
 WORKDIR /rails
 
 ARG RAILS_ENV=production
-ARG BUNDLE_WITHOUT=development
+# Bundler skips a gem only when all its groups are excluded, so gems in `group :development, :test` (RSpec, RuboCop,
+# Brakeman, ...) need both. compose.yaml builds with BUNDLE_WITHOUT="" to get every group.
+ARG BUNDLE_WITHOUT=development:test
 
 # Install base packages (tzdata: TZInfo reads the system zoneinfo, there is no tzinfo-data gem; ADR 27)
 RUN apt-get update -qq && \
